@@ -1,36 +1,61 @@
 <{if $block.links|default:false}>
-    <{if $block.col=='0' && $block.links|default:false}>
-        <{foreach from=$block.links item=web}>
-            <div style="float: left; text-align: center; width: 130px; height: <{if $block.height|default:false}><{$block.height}><{else}><{$web.height}><{/if}>px; overflow: hidden;">
-            <{$web.pic}>
-            <{if $web.title or $web.url}>
-                <{if $web.title|default:false}><p style="font-size: 0.75rem;height: 1.2rem; overflow: hidden;"><{$web.title}></p><{/if}>
-                <{if $web.url|default:false}><p style="font-size: 0.6875rem; height: 1.2rem; overflow: hidden;"><{$web.url}></p><{/if}>
-            <{/if}>
+    <div class="tad-link-block">
+        <{if $block.col|default:0 == 0}>
+            <div class="d-flex flex-wrap gap-3">
+                <{foreach from=$block.links item=web}>
+                    <div class="tad-link-card tad-link-card-grid-item" <{if $block.height|default:0 > 0}>style="min-height: <{$block.height}>px;"<{/if}>>
+                        <{if $web.show_pic|default:false or $web.show_title|default:false}>
+                            <a href="<{$web.link_go|default:'#'}>" class="d-block" <{if $web.open_new|default:false}>target="_blank" rel="noopener noreferrer" title="<{$smarty.const._MB_TADLINK_NEW_WINDOW}>"<{/if}>>
+                                <{if $web.show_pic|default:false}>
+                                    <{if $web.show_title|default:false}>
+                                        <img src="<{$web.thumb|default:''}>" alt="" class="img-fluid">
+                                    <{else}>
+                                        <img src="<{$web.thumb|default:''}>" alt="<{if $web.link_title|default:false}><{$web.link_title}><{else}><{$smarty.const._MB_TADLINK_VISIT_SITE}><{/if}> <{$smarty.const._MB_TADLINK_THUMB_ALT}>" class="img-fluid">
+                                    <{/if}>
+                                <{/if}>
+                                <{if $web.show_title|default:false}>
+                                    <span class="tad-link-card-title d-block mt-1"><{if $web.link_title|default:false}><{$web.link_title}><{else}><{$smarty.const._MB_TADLINK_VISIT_SITE}><{/if}></span>
+                                <{/if}>
+                            </a>
+                        <{/if}>
+                        <{if $web.show_url|default:false and $web.link_url|default:false}>
+                            <p class="tad-link-card-url tad-link-muted text-break"><{$web.link_url}></p>
+                        <{/if}>
+                    </div>
+                <{/foreach}>
             </div>
-        <{/foreach}>
-        <div style='clear:both;'></div>
-    <{elseif $block.links|default:false}>
-        <div class="row">
-            <{foreach from=$block.links item=web}>
-            <div class="col-sm-<{$block.col}>" <{if $block.height|default:false}>style="height: <{$block.height}>px;"<{/if}>>
-                <div class="thumbnail my-2" <{if $block.height!=0}>style="height: <{$block.height}>px; overflow: hidden;"<{/if}>>
-                    <{$web.pic}>
-                    <{if $web.title or $web.url}>
-                        <div class="caption">
-                            <{if $web.title|default:false}><p style="font-size: 0.75rem;height: 1.2rem; overflow: hidden;"><{$web.title}></p><{/if}>
-                            <{if $web.url|default:false}><p style="font-size: 0.6875rem; height: 1.2rem; overflow: hidden;"><{$web.url}></p><{/if}>
+        <{else}>
+            <div class="row g-3">
+                <{foreach from=$block.links item=web}>
+                    <div class="col-sm-<{$block.col}>">
+                        <div class="tad-link-card my-2" <{if $block.height|default:0 > 0}>style="min-height: <{$block.height}>px;"<{/if}>>
+                            <{if $web.show_pic|default:false or $web.show_title|default:false}>
+                                <a href="<{$web.link_go|default:'#'}>" class="d-block" <{if $web.open_new|default:false}>target="_blank" rel="noopener noreferrer" title="<{$smarty.const._MB_TADLINK_NEW_WINDOW}>"<{/if}>>
+                                    <{if $web.show_pic|default:false}>
+                                        <{if $web.show_title|default:false}>
+                                            <img src="<{$web.thumb|default:''}>" alt="" class="img-fluid">
+                                        <{else}>
+                                            <img src="<{$web.thumb|default:''}>" alt="<{if $web.link_title|default:false}><{$web.link_title}><{else}><{$smarty.const._MB_TADLINK_VISIT_SITE}><{/if}> <{$smarty.const._MB_TADLINK_THUMB_ALT}>" class="img-fluid">
+                                        <{/if}>
+                                    <{/if}>
+                                    <{if $web.show_title|default:false}>
+                                        <span class="tad-link-card-title d-block mt-1"><{if $web.link_title|default:false}><{$web.link_title}><{else}><{$smarty.const._MB_TADLINK_VISIT_SITE}><{/if}></span>
+                                    <{/if}>
+                                </a>
+                            <{/if}>
+                            <{if $web.show_url|default:false and $web.link_url|default:false}>
+                                <p class="tad-link-card-url tad-link-muted text-break"><{$web.link_url}></p>
+                            <{/if}>
                         </div>
-                    <{/if}>
-                </div>
+                    </div>
+                <{/foreach}>
             </div>
-            <{/foreach}>
-        </div>
-    <{/if}>
+        <{/if}>
 
-    <{if $block.cate_sn|default:false}>
-        <div style="text-align:right;">
-            [ <a href="<{$xoops_url}>/modules/tad_link/index.php?cate_sn=<{$block.cate_sn}>">more...</a> ]
-        </div>
-    <{/if}>
+        <{if $block.cate_sn|default:false}>
+            <div class="text-end mt-2">
+                <a href="<{$xoops_url}>/modules/tad_link/index.php?cate_sn=<{$block.cate_sn}>"><{$smarty.const._MB_TADLINK_MORE_LINKS}></a>
+            </div>
+        <{/if}>
+    </div>
 <{/if}>

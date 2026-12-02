@@ -4,7 +4,10 @@ use XoopsModules\Tad_link\Tools;
 //區塊主函式 (圖片連結(tad_link_show))
 function tad_link_show($options)
 {
-    global $xoopsDB;
+    global $xoopsDB, $xoTheme;
+    if ($xoTheme) {
+        $xoTheme->addStylesheet('modules/tad_link/css/module.css');
+    }
     $options[0] = (int) $options[0] > 0 ? (int) $options[0] : 10;
 
     if ('new' === $options[4]) {
@@ -35,31 +38,22 @@ function tad_link_show($options)
         $link_url = $myts->htmlSpecialChars(Tools::safe_url($link_url));
         $link_title = $myts->htmlSpecialChars($link_title);
 
-        $val = ($options[5]) ? $link_url : $link_sn;
-        $link_go = ($options[5]) ? $link_url : '' . XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
-
-        $height = 10;
+        $link_go = ($options[5]) ? $link_url : XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
         $thumb = get_show_block_pic($link_sn);
-        $pic = ($options[1]) ? "<a href='{$link_go}' target='_blank' title='$link_title'><img src='$thumb' alt='{$link_url}' class='img-responsive img-fluid'></a>" : '';
-        $height += ($options[1]) ? 100 : 5;
 
-        $title = ($options[2]) ? "<a href='{$link_go}' target='_blank' title='$link_title'>$link_title</a>" : '';
-
-        $height += ($options[2]) ? 30 : 0;
-
-        $url = ($options[3]) ? "<a href='{$link_go}' target='_blank' title='$link_title'>$link_url</a>" : '';
-
-        $height += ($options[3]) ? 25 : 0;
-
-        $block['links'][$i]['height'] = $height;
-        $block['links'][$i]['pic'] = $pic;
-        $block['links'][$i]['url'] = $url;
-        $block['links'][$i]['title'] = $title;
+        $block['links'][$i]['link_go'] = $link_go;
+        $block['links'][$i]['thumb'] = $thumb;
+        $block['links'][$i]['link_title'] = $link_title;
+        $block['links'][$i]['link_url'] = $link_url;
+        $block['links'][$i]['show_pic'] = !empty($options[1]);
+        $block['links'][$i]['show_title'] = !empty($options[2]);
+        $block['links'][$i]['show_url'] = !empty($options[3]);
+        $block['links'][$i]['open_new'] = !empty($options[5]);
         $i++;
     }
-    $block['height'] = $options[7];
-    $block['col'] = $options[8];
-    $block['cate_sn'] = $options[6];
+    $block['height'] = (int) ($options[7] ?? 0);
+    $block['col'] = (int) ($options[8] ?? 0);
+    $block['cate_sn'] = (string) ($options[6] ?? '');
 
     return $block;
 }
@@ -92,64 +86,76 @@ function tad_link_show_edit($options)
     $form = "{$menu['js']}
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_EDIT_BITEM0 . "</lable>
+            <label for='tad_link_show_opt0' class='my-label'>" . _MB_TADLINK_SHOW_EDIT_BITEM0 . "</label>
             <div class='my-content'>
-                <input type='text' name='options[0]' class='my-input' value='{$options[0]}' size=3>
+                <input type='text' id='tad_link_show_opt0' name='options[0]' class='my-input' value='{$options[0]}' size='3'>
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_EDIT_BITEM1 . "</lable>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_SHOW_EDIT_BITEM1 . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' name='options[1]' value='1' $chked1_1> " . _YES . "</label>
+                    <label class='me-3'><input type='radio' name='options[1]' value='0' $chked1_0> " . _NO . "</label>
+                </div>
+            </fieldset>
+        </li>
+        <li class='my-row'>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_SHOW_EDIT_BITEM2 . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' name='options[2]' value='1' $chked2_1> " . _YES . "</label>
+                    <label class='me-3'><input type='radio' name='options[2]' value='0' $chked2_0> " . _NO . "</label>
+                </div>
+            </fieldset>
+        </li>
+        <li class='my-row'>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_SHOW_EDIT_BITEM3 . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' name='options[3]' value='1' $chked3_1> " . _YES . "</label>
+                    <label class='me-3'><input type='radio' name='options[3]' value='0' $chked3_0> " . _NO . "</label>
+                </div>
+            </fieldset>
+        </li>
+        <li class='my-row'>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_TADLINK_LIST_TYPE . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' name='options[4]' value='new' $chked4_1> " . _MB_TADLINK_SHOW_EDIT_BITEM4 . "</label>
+                    <label class='me-3'><input type='radio' name='options[4]' value='rand' $chked4_0> " . _MB_TADLINK_SHOW_EDIT_BITEM5 . "</label>
+                    <label class='me-3'><input type='radio' name='options[4]' value='sort' $chked4_2> " . _MB_TADLINK_SHOW_EDIT_BITEM7 . "</label>
+                </div>
+            </fieldset>
+        </li>
+        <li class='my-row'>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_SHOW_EDIT_BITEM6 . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' name='options[5]' value='1' $chked5_1> " . _YES . "</label>
+                    <label class='me-3'><input type='radio' name='options[5]' value='0' $chked5_0> " . _NO . "</label>
+                </div>
+            </fieldset>
+        </li>
+        <li class='my-row'>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_TAD_CATE_MENU . "</legend>
+                <div class='my-content'>
+                    {$menu['form']}
+                    <input type='hidden' name='options[6]' id='bb' value='{$options[6]}'>
+                </div>
+            </fieldset>
+        </li>
+        <li class='my-row'>
+            <label for='tad_link_show_opt7' class='my-label'>" . _MB_TADLINK_SHOW_HEIGHT . "</label>
             <div class='my-content'>
-                <input type='radio' name='options[1]' value='1' $chked1_1>" . _YES . "
-                <input type='radio' name='options[1]' value='0' $chked1_0>" . _NO . "
+                <input type='text' id='tad_link_show_opt7' name='options[7]' class='my-input' value='{$options[7]}' size='4'> px
             </div>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_EDIT_BITEM2 . "</lable>
+            <label for='tad_link_show_opt8' class='my-label'>" . _MB_TADLINK_BOOTSTRAP_COL . "</label>
             <div class='my-content'>
-                <input type='radio' name='options[2]' value='1' $chked2_1>" . _YES . "
-                <input type='radio' name='options[2]' value='0' $chked2_0>" . _NO . "
-            </div>
-        </li>
-        <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_EDIT_BITEM3 . "</lable>
-            <div class='my-content'>
-                <input type='radio' name='options[3]' value='1' $chked3_1>" . _YES . "
-                <input type='radio' name='options[3]' value='0' $chked3_0>" . _NO . "
-            </div>
-        </li>
-        <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_TADLINK_LIST_TYPE . "</lable>
-            <div class='my-content'>
-                <input type='radio' name='options[4]' value='new' $chked4_1>" . _MB_TADLINK_SHOW_EDIT_BITEM4 . "
-                <input type='radio' name='options[4]' value='rand' $chked4_0>" . _MB_TADLINK_SHOW_EDIT_BITEM5 . "
-                <input type='radio' name='options[4]' value='sort' $chked4_2>" . _MB_TADLINK_SHOW_EDIT_BITEM7 . "
-            </div>
-        </li>
-        <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_EDIT_BITEM6 . "</lable>
-            <div class='my-content'>
-                <input type='radio' name='options[5]' value='1' $chked5_1>" . _YES . "
-                <input type='radio' name='options[5]' value='0' $chked5_0>" . _NO . "
-            </div>
-        </li>
-        <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_TAD_CATE_MENU . "</lable>
-            <div class='my-content'>
-                {$menu['form']}
-                <input type='hidden' name='options[6]' id='bb' value='{$options[6]}'>
-            </div>
-        </li>
-        <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_HEIGHT . "</lable>
-            <div class='my-content'>
-                <input type='text' name='options[7]' class='my-input' value='{$options[7]}' size=4> px
-            </div>
-        </li>
-        <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_BOOTSTRAP_COL . "</lable>
-            <div class='my-content'>
-                <select name='options[8]' class='my-input' value='{$options[8]}'>
+                <select id='tad_link_show_opt8' name='options[8]' class='my-input'>
                     <option value='0' $sno>" . _MB_TADLINK_NO_BOOTSTRAP_COL . "</option>
                     <option value='12' $s12>1</option>
                     <option value='6' $s6>2</option>

@@ -1,25 +1,57 @@
-
 <{if $mode=="batch" and $tad_link_adm and $show_cate_sn}>
 
     <script type="text/javascript">
-        $().ready(function(){
-            $("#sort").sortable({ opacity: 0.6, cursor: "move", update: function() {
-                var order = $(this).sortable("serialize") + "&action=updateRecordsListings&XOOPS_TOKEN_REQUEST=<{$sort_token|default:''}>";
-                $.post("save_sort.php", order, function(theResponse){
-                    $("#save_msg").html(theResponse);
-                });
-            }
+        function saveSortOrder() {
+            var items = [];
+            $('#sort tr').each(function() {
+                var id = $(this).attr('id');
+                if (id && id.indexOf('tr_') === 0) {
+                    items.push('tr[]=' + encodeURIComponent(id.substring(3)));
+                }
+            });
+            var order = items.join('&') + "&action=updateRecordsListings&XOOPS_TOKEN_REQUEST=<{$sort_token|default:''}>";
+            $.post("save_sort.php", order, function(theResponse){
+                $("#save_msg").html(theResponse);
+            });
+        }
+
+        $(document).ready(function(){
+            $("#sort").sortable({
+                opacity: 0.6,
+                cursor: "move",
+                update: function() {
+                    saveSortOrder();
+                }
+            });
+
+            $(document).on('click', '.btn-move-up', function() {
+                var $btn = $(this);
+                var $row = $btn.closest('tr');
+                var $prev = $row.prev('tr');
+                if ($prev.length) {
+                    $row.insertBefore($prev);
+                    saveSortOrder();
+                    $btn.focus();
+                }
+            });
+
+            $(document).on('click', '.btn-move-down', function() {
+                var $btn = $(this);
+                var $row = $btn.closest('tr');
+                var $next = $row.next('tr');
+                if ($next.length) {
+                    $row.insertAfter($next);
+                    saveSortOrder();
+                    $btn.focus();
+                }
             });
 
             $("#clickAll").click(function() {
-                if($("#clickAll").prop("checked"))
-                {
+                if($("#clickAll").prop("checked")) {
                     $("input[name='link_sn[]']").each(function() {
                         $(this).prop("checked", true);
                     });
-                }
-                else
-                {
+                } else {
                     $("input[name='link_sn[]']").each(function() {
                         $(this).prop("checked", false);
                     });
@@ -33,8 +65,8 @@
         });
 
         function get_all_sn(){
-            var i=0;
-            var arr = new Array();
+            var i = 0;
+            var arr = [];
             $("input[name='link_sn[]']").each(function() {
                 if($(this).prop("checked")){
                     arr[i] = $(this).val();
@@ -42,7 +74,7 @@
                 }
             });
             $('#all_sn').val(arr.join(','));
-        };
+        }
 
         function delete_all_link_func(){
             Swal.fire({
@@ -61,71 +93,77 @@
         }
     </script>
 
-    <div class="row">
-        <div class="col-sm-2 text-right text-end">
-            <{$smarty.const._MD_TADLINK_SHOW_CATE}><{$smarty.const._TAD_FOR}>
+    <form action="index.php" method="get" class="row g-2 align-items-center mb-3">
+        <div class="col-sm-2 text-sm-end">
+            <label for="show_cate_sn" class="col-form-label"><{$smarty.const._MD_TADLINK_SHOW_CATE}><{$smarty.const._TAD_FOR}></label>
         </div>
-        <div class="col-sm-6">
-            <select name="show_cate_sn" class="form-control form-select" id="show_cate_sn" onChange="location.href='index.php?mode=batch&cate_sn='+this.value;" title="select site">
-                <option value="" ></option>
+        <div class="col-sm-5">
+            <select name="cate_sn" class="form-select" id="show_cate_sn">
+                <option value=""><{$smarty.const._MD_TADLINK_SELECT_CATE}></option>
                 <{$get_tad_link_cate_options|default:''}>
             </select>
         </div>
-        <div class="col-sm-4">
+        <div class="col-sm-5 d-flex flex-wrap gap-2">
+            <input type="hidden" name="mode" value="batch">
+            <button type="submit" class="btn btn-primary tad-link-btn-touch"><{$smarty.const._MD_TADLINK_FILTER_BTN}></button>
             <{if $tad_link_adm and $show_cate_sn!=""}>
-                <a href="index.php?cate_sn=<{$show_cate_sn|default:''}>" class="btn btn-success"><{$smarty.const._MD_TADLINK_BACK}></a>
+                <a href="index.php?cate_sn=<{$show_cate_sn|default:''}>" class="btn btn-success tad-link-btn-touch"><{$smarty.const._MD_TADLINK_BACK}></a>
             <{/if}>
         </div>
-    </div>
+    </form>
 
     <div class="row">
         <div class="col-sm-12">
-            <form action="index.php" method="post" class="form" role="form" id="batch_form">
-                <span class="badge badge-success bg-success" id="save_msg"></span>
-                <table class="table table-striped table-hover">
-                    <thead>
-                        <tr>
-                            <th colspan="2" >
-                                <div class="checkbox">
-                                    <label>
-                                        <input type="checkbox" id="clickAll"> <{$smarty.const._MD_TADLINK_SELECT_ALL}>
-                                    </label>
-                                </div>
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody id="sort">
-                    <{foreach item=link from=$all_content}>
-                        <tr id="tr_<{$link.link_sn}>">
-                            <td>
-                                <label class="checkbox-inline">
-                                    <input type="checkbox" name="link_sn[]" value="<{$link.link_sn}>" class="link_sn">
-                                    <{$link.link_title}>
-
-                                    <span style="font-size: 0.75rem;"><{$link.link_url}></span>
-                                    <span class="badge badge-info bg-info"><a href="<{$link.link_url}>" target="_blank" style="color:white">Go</a></span>
-
+            <form action="index.php" method="post" class="form" id="batch_form">
+                <span class="badge bg-success mb-2" id="save_msg" role="status" aria-live="polite"></span>
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover align-middle">
+                        <caption style="caption-side: top;"><{$smarty.const._MD_TADLINK_BATCH_TABLE_CAPTION}></caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">
+                                    <div class="form-check mb-0">
+                                        <input type="checkbox" id="clickAll" class="form-check-input">
+                                        <label class="form-check-label" for="clickAll"><{$smarty.const._MD_TADLINK_SELECT_ALL}></label>
+                                    </div>
+                                </th>
+                                <th scope="col"><{$smarty.const._TAD_FUNCTION}></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sort">
+                        <{foreach item=link from=$all_content}>
+                            <tr id="tr_<{$link.link_sn}>">
+                                <td>
+                                    <div class="form-check d-inline-block me-2">
+                                        <input type="checkbox" name="link_sn[]" value="<{$link.link_sn}>" id="link_sn_<{$link.link_sn}>" class="form-check-input link_sn">
+                                        <label class="form-check-label fw-semibold" for="link_sn_<{$link.link_sn}>"><{if $link.link_title|default:false}><{$link.link_title}><{else}><{$link.link_url}><{/if}></label>
+                                    </div>
+                                    <a href="<{$link.link_url}>" target="_blank" rel="noopener noreferrer" title="<{$smarty.const._MD_TADLINK_NEW_WINDOW}>" aria-label="<{$smarty.const._MD_TADLINK_VISIT_SITE}>：<{$link.link_title|default:$link.link_url}>" class="badge tad-link-badge-info text-decoration-none ms-1"><{$smarty.const._MD_TADLINK_VISIT_SITE}></a>
                                     <{if $link.overdue|default:false}>
-                                        <span class="badge badge-danger bg-danger"><{$smarty.const._MD_TADLINK_OVERDUE}></span>
+                                        <span class="badge bg-danger ms-1"><{$smarty.const._MD_TADLINK_OVERDUE}></span>
                                     <{/if}>
-
-                                </label>
-                            </td>
-                            <td>
-                                <a href="javascript:delete_tad_link_func(<{$link.link_sn}>)" class="btn btn-sm btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
-                                <a href="index.php?op=tad_link_form&mode=batch&link_sn=<{$link.link_sn}>" class="btn btn-sm btn-warning"><i class="fa fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
-                            </td>
-                        </tr>
-                    <{/foreach}>
-                    </tbody>
-                </table>
-                <span class="form-text text-muted help-block"><{$smarty.const._MD_TADLINK_DRAG_SORT}></span>
+                                    <div class="tad-link-muted text-break"><{$link.link_url}></div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <button type="button" class="btn btn-outline-secondary tad-link-btn-touch btn-move-up" aria-label="<{$smarty.const._MD_TADLINK_MOVE_UP}> <{$link.link_title|default:$link.link_url}>"><i class="fa-solid fa-arrow-up" aria-hidden="true"></i><span class="sr-only visually-hidden"><{$smarty.const._MD_TADLINK_MOVE_UP}></span></button>
+                                        <button type="button" class="btn btn-outline-secondary tad-link-btn-touch btn-move-down" aria-label="<{$smarty.const._MD_TADLINK_MOVE_DOWN}> <{$link.link_title|default:$link.link_url}>"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i><span class="sr-only visually-hidden"><{$smarty.const._MD_TADLINK_MOVE_DOWN}></span></button>
+                                        <button type="button" onclick="delete_tad_link_func(<{$link.link_sn}>)" class="btn btn-danger tad-link-btn-touch" aria-label="<{$smarty.const._TAD_DEL}> <{$link.link_title|default:$link.link_url}>"><i class="fa-solid fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
+                                        <a href="index.php?op=tad_link_form&amp;mode=batch&amp;link_sn=<{$link.link_sn}>" class="btn btn-warning tad-link-btn-touch" aria-label="<{$smarty.const._TAD_EDIT}> <{$link.link_title|default:$link.link_url}>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
+                                    </div>
+                                </td>
+                            </tr>
+                        <{/foreach}>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="form-text tad-link-muted"><{$smarty.const._MD_TADLINK_BATCH_SORT_HINT}></p>
                 <input type="hidden" id="all_sn" name="all_sn">
                 <input type="hidden" name="op" value="delete_all_link">
                 <input type="hidden" name="mode" value="batch">
                 <input type="hidden" name="cate_sn" value="<{$show_cate_sn|default:''}>">
                 <{$token_form|default:''}>
-                <a href="javascript:delete_all_link_func()" class="btn btn-danger"><{$smarty.const._MD_TADLINK_BATCH_DEL}></a>
+                <button type="button" onclick="delete_all_link_func()" class="btn btn-danger tad-link-btn-touch"><{$smarty.const._MD_TADLINK_BATCH_DEL}></button>
             </form>
         </div>
     </div>
@@ -133,44 +171,44 @@
 
     <{if $all_content|default:false}>
 
-        <h2><{if $cate.cate_sn|default:false}><{$cate.cate_title}><{else}><{$smarty.const._MD_TADLINK_UNCATEGORIZED}><{/if}></h2>
+        <h3 class="mb-3"><{if $cate.cate_sn|default:false}><{$cate.cate_title}><{else}><{$smarty.const._MD_TADLINK_UNCATEGORIZED}><{/if}></h3>
         <div class="row">
             <div class="col-sm-3">
                 <{$ztree_code|default:''}>
                 <{if $tad_link_adm && $show_cate_sn}>
-                    <div class="text-center">
-                        <a href="index.php?mode=batch&cate_sn=<{$show_cate_sn|default:''}>" class="btn btn-success"><{$smarty.const._MD_TADLINK_BATCH}><{if $cate.cate_sn|default:false}><{$cate.cate_title}><{else}><{$smarty.const._MD_TADLINK_UNCATEGORIZED}><{/if}></a>
+                    <div class="text-center mt-2">
+                        <a href="index.php?mode=batch&amp;cate_sn=<{$show_cate_sn|default:''}>" class="btn btn-success tad-link-btn-touch"><{$smarty.const._MD_TADLINK_BATCH}><{if $cate.cate_sn|default:false}><{$cate.cate_title}><{else}><{$smarty.const._MD_TADLINK_UNCATEGORIZED}><{/if}></a>
                     </div>
                 <{/if}>
             </div>
 
             <div class="col-sm-9">
                 <{foreach item=link from=$all_content}>
-                    <div class="row" id="link<{$link.link_sn}>" style="margin:10px 0px; padding:10px 0px; border-bottom: 1px dotted #cfcfcf;">
+                    <div class="row tad-link-item" id="link<{$link.link_sn}>">
                         <div class="col-sm-3 text-center">
-                            <a href="<{$link.pic}>" class="fancybox" title="<{$link.link_title}>"><img src="<{$link.thumb}>" class="img-fluid img-responsive" alt="<{$link.link_title}> pic"><span class="sr-only visually-hidden"><{if $link.link_title|default:false}><{$link.link_title}><{else}><{$link.link_url}><{/if}></span></a>
+                            <a href="<{$link.pic}>" class="fancybox d-inline-block" aria-label="<{$smarty.const._MD_TADLINK_ENLARGE_PIC}>：<{$link.link_title|default:$link.link_url}>"><img src="<{$link.thumb}>" class="img-fluid" alt="<{$link.link_title|default:$link.link_url}> <{$smarty.const._MD_TADLINK_THUMB_ALT}>"></a>
                         </div>
 
                         <div class="col-sm-9">
 
                             <{if $tad_link_adm or ($now_uid and $link.uid==$now_uid)}>
-                                <div class="pull-right float-right pull-end">
-                                    <a href="javascript:delete_tad_link_func(<{$link.link_sn}>)" class="btn btn-sm btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
-                                    <a href="index.php?op=tad_link_form&link_sn=<{$link.link_sn}>" class="btn btn-sm btn-warning"><i class="fa fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
+                                <div class="float-end d-flex gap-2 mb-2">
+                                    <button type="button" onclick="delete_tad_link_func(<{$link.link_sn}>)" class="btn btn-danger tad-link-btn-touch" aria-label="<{$smarty.const._TAD_DEL}> <{$link.link_title|default:$link.link_url}>"><i class="fa-solid fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
+                                    <a href="index.php?op=tad_link_form&amp;link_sn=<{$link.link_sn}>" class="btn btn-warning tad-link-btn-touch" aria-label="<{$smarty.const._TAD_EDIT}> <{$link.link_title|default:$link.link_url}>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
                                 </div>
                             <{/if}>
 
-                            <div style="font-size: 1.5rem;">
-                                <a href="index.php?link_sn=<{$link.link_sn}>"><{if $link.link_title|default:false}><{$link.link_title}><{else}><{$link.link_url}><{/if}></a>
+                            <h4 class="fs-4 mb-2">
+                                <a href="index.php?link_sn=<{$link.link_sn}>"><{if $link.link_title|default:false}><{$link.link_title}><{else}><{$smarty.const._MD_TADLINK_VISIT_SITE}><{/if}></a>
+                            </h4>
+
+                            <div class="tad-link-meta">
+                                <{if $link.cate_sn && $link.cate_title}><a href="index.php?cate_sn=<{$link.cate_sn}>"><{$link.cate_title}></a><{else}><span class="tad-link-danger-text"><{$smarty.const._MD_TADLINK_UNCATEGORIZED}></span><{/if}> |
+                                <a href="<{$link.link_url}>" target="_blank" rel="noopener noreferrer" title="<{$smarty.const._MD_TADLINK_NEW_WINDOW}>" aria-label="<{$smarty.const._MD_TADLINK_VISIT_SITE}>：<{$link.link_title|default:$link.link_url}>"><{$smarty.const._MD_TADLINK_VISIT_SITE}></a>
+                                <span class="tad-link-muted text-break ms-1">(<{$link.link_url}>)</span>
                             </div>
 
-                            <div style="font-size: 0.75rem; margin: 10px 0px;">
-                                <{if $link.cate_sn && $link.cate_title}><a href="index.php?cate_sn=<{$link.cate_sn}>"><{$link.cate_title}></a><{else}><span style="color:red;"><{$smarty.const._MD_TADLINK_UNCATEGORIZED}></span><{/if}> |
-
-                                <a href="<{$link.link_url}>" target="_blank"><{$link.link_url}></a>
-                            </div>
-
-                            <div style="color:#404040; font-size: 0.75rem; line-height: 1.8;"><{$link.link_desc}></div>
+                            <div class="tad-link-desc"><{$link.link_desc}></div>
 
                         </div>
                     </div>
@@ -178,10 +216,11 @@
             </div>
         </div>
 
-
-        <div style="margin:20px auto;">
-            <{$bar|default:''}>
-        </div>
+        <{if $bar|default:false}>
+            <nav class="my-4" aria-label="Pagination">
+                <{$bar}>
+            </nav>
+        <{/if}>
     <{/if}>
 
     <{if $post_cate_arr or $tad_link_adm}>

@@ -1,19 +1,19 @@
 <div class="row">
     <div class="col-sm-3">
-        <div id="save_msg"></div>
+        <div id="save_msg" role="status" aria-live="polite"></div>
         <{$ztree_code|default:''}>
-        <div class="d-grid gap-2">
-            <a href="main.php?op=tad_link_cate_form" class="btn btn-info btn-block"><{$smarty.const._MA_TADLINK_ADD_CATE}></a>
+        <div class="d-grid gap-2 mt-2">
+            <a href="main.php?op=tad_link_cate_form" class="btn btn-info tad-link-btn-touch"><{$smarty.const._MA_TADLINK_ADD_CATE}></a>
         </div>
     </div>
     <div class="col-sm-9">
 
         <{if $cate_sn > 0 and $op|default:''!='tad_link_cate_form'}>
-            <div class="row">
-                <div class="col-sm-12">
-                    <h2 class="my d-inline-block"><{$cate.cate_title}></h2>
-                    <a href="javascript:delete_tad_link_cate_func(<{$cate.cate_sn}>);" class="btn btn-danger btn-sm <{if $cate_count.$cate_sn|default:0 > 0}>disabled<{/if}>"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
-                        <a href="main.php?op=tad_link_cate_form&cate_sn=<{$cate_sn|default:''}>" class="btn btn-warning btn-sm"><i class="fa fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
+            <div class="row mb-2">
+                <div class="col-sm-12 d-flex flex-wrap align-items-center gap-2">
+                    <h3 class="my d-inline-block me-2"><{$cate.cate_title}></h3>
+                    <button type="button" onclick="delete_tad_link_cate_func(<{$cate.cate_sn}>);" class="btn btn-danger tad-link-btn-touch" <{if $cate_count.$cate_sn|default:0 > 0}>disabled aria-disabled="true"<{/if}> aria-label="<{$smarty.const._TAD_DEL}> <{$cate.cate_title}>"><i class="fa-solid fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></button>
+                    <a href="main.php?op=tad_link_cate_form&amp;cate_sn=<{$cate_sn|default:''}>" class="btn btn-warning tad-link-btn-touch" aria-label="<{$smarty.const._TAD_EDIT}> <{$cate.cate_title}>"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
                 </div>
             </div>
         <{/if}>

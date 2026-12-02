@@ -31,3 +31,5 @@ define('_MA_TADLINK_SET_POST_POWER', 'Post Groups');
 define('_MA_TADLINK_CATE_BG', 'Category Background Color');
 define('_MA_TADLINK_CATE_COLOR', 'Category Text Color');
 define('_MA_TADLINK_NEED_CATE', 'Please create a category before you can set the permission.');
+define('_MA_TADLINK_LINK_LIST_CAPTION', 'Link list');
+define('_MA_TADLINK_NO_PARENT_CATE', 'None (top-level category)');

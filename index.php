@@ -452,6 +452,7 @@ function tad_link_form($link_sn = '', $mode = '')
         $data[$k] = $myts->htmlSpecialChars($data[$k] ?? '');
     }
     Utility::token_form();
+    (new FormValidator('#myForm', true))->render();
 
     // die(var_dump($data));
     $xoopsTpl->assign('get_tad_link_cate_options', get_tad_link_cate_options('', 'show', $data['cate_sn'] ?? ''));

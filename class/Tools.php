@@ -125,6 +125,54 @@ class Tools
         return preg_match('/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i', $color) ? $color : '';
     }
 
+//計算兩個 #hex 顏色的 WCAG 2.x 相對亮度對比度，格式不符回傳 0.0
+    public static function contrast_ratio($hex1, $hex2)
+    {
+        $l1 = self::hex_luminance($hex1);
+        $l2 = self::hex_luminance($hex2);
+        if (null === $l1 || null === $l2) {
+            return 0.0;
+        }
+        $bright = max($l1, $l2);
+        $dark   = min($l1, $l2);
+
+        return ($bright + 0.05) / ($dark + 0.05);
+    }
+
+//僅在背景色與前景色皆為合法 #hex 且對比度達標時回傳 inline style，否則回傳空字串
+    public static function safe_contrast_style($bg, $fg, $min_ratio = 7.0)
+    {
+        $bg = trim((string) $bg);
+        $fg = trim((string) $fg);
+        if (self::contrast_ratio($bg, $fg) >= $min_ratio) {
+            return "background-color: {$bg}; color: {$fg};";
+        }
+
+        return '';
+    }
+
+//解析 #rgb / #rrggbb 並回傳 WCAG 相對亮度
+    private static function hex_luminance($hex)
+    {
+        $hex = trim((string) $hex);
+        if (!preg_match('/^#([0-9a-f]{3}|[0-9a-f]{6})$/i', $hex, $m)) {
+            return null;
+        }
+        $code = $m[1];
+        if (3 === strlen($code)) {
+            $code = $code[0] . $code[0] . $code[1] . $code[1] . $code[2] . $code[2];
+        }
+        $lum = 0.0;
+        $weights = [0.2126, 0.7152, 0.0722];
+        for ($i = 0; $i < 3; $i++) {
+            $c = hexdec(substr($code, $i * 2, 2)) / 255;
+            $linear = ($c <= 0.04045) ? ($c / 12.92) : pow(($c + 0.055) / 1.055, 2.4);
+            $lum += $weights[$i] * $linear;
+        }
+
+        return $lum;
+    }
+
 //刪除連結的圖片與縮圖
     public static function del_pic($link_sn)
     {

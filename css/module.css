@@ -23,11 +23,7 @@ h2>span.my {
     /* 不要粗體 */
     font-family: HanWangMingBlack, JfOpenhuninn, 'Noto Sans TC', Mamelon;
     /* 字型 */
-    background: -webkit-linear-gradient(rgb(89, 112, 134), rgb(33, 51, 51));
-    /* 漸層顏色 */
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-
+    color: #1e333c;
 }
 
 h3.my,
@@ -44,10 +40,7 @@ h5>span.my {
     /* 不要粗體 */
     font-family: JfOpenhuninn, 'Noto Sans TC', Mamelon;
     /* 字型 */
-    background: -webkit-linear-gradient(rgb(126, 92, 64), rgb(92, 41, 56));
-    /* 漸層顏色 */
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: #522432;
 }
 
 .my-title {
@@ -122,4 +115,79 @@ ul {
 .color-picker {
     width: 80%;
     display: inline-block;
+}
+
+.tad-link-item {
+    margin: 0.75rem 0;
+    padding: 0.75rem 0;
+    border-bottom: 1px dotted #767676;
+}
+
+.tad-link-item a:not(.btn):not(.badge),
+.tad-link-single a:not(.btn),
+.tad-link-block a:not(.btn) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+.tad-link-meta {
+    font-size: 1.1rem;
+    line-height: 1.6;
+    margin: 0.5rem 0;
+}
+
+.tad-link-desc {
+    color: #404040;
+    font-size: 1.1rem;
+    line-height: 1.8;
+}
+
+.tad-link-muted {
+    color: #4a4a4a;
+    font-size: 1.1rem;
+}
+
+.tad-link-danger-text {
+    color: #a60000;
+    font-weight: 600;
+}
+
+.tad-link-badge-info {
+    background-color: #055160;
+    color: #ffffff;
+    font-size: 0.95rem;
+}
+
+.tad-link-btn-touch {
+    min-height: 44px;
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+}
+
+.tad-link-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.tad-link-card-grid-item {
+    width: 150px;
+    text-align: center;
+}
+
+.tad-link-card-title {
+    font-size: 1.1rem;
+    line-height: 1.5;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.tad-link-card-url {
+    font-size: 1rem;
+    line-height: 1.5;
+    margin: 0;
+    overflow-wrap: anywhere;
 }

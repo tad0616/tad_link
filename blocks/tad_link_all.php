@@ -6,7 +6,10 @@ use XoopsModules\Tad_link\Tools;
 function tad_link_all($options)
 {
     global $xoopsDB, $xoTheme;
-    $xoTheme->addStylesheet('modules/tadtools/css/vertical_menu.css');
+    if ($xoTheme) {
+        $xoTheme->addStylesheet('modules/tadtools/css/vertical_menu.css');
+        $xoTheme->addStylesheet('modules/tad_link/css/module.css');
+    }
     $i = 0;
     $block = [];
     //今天日期
@@ -37,11 +40,14 @@ function tad_link_all($options)
 
         $cate_title = $myts->htmlSpecialChars($cate_title);
 
+        $safe_color = Tools::safe_color($cate_color);
+        $safe_bg    = Tools::safe_color($cate_bg);
         $block['data'][$i]['link_js'] = $link_js;
         $block['data'][$i]['cate_title'] = $cate_title;
         $block['data'][$i]['cate_sn'] = $cate_sn;
-        $block['data'][$i]['cate_color'] = Tools::safe_color($cate_color);
-        $block['data'][$i]['cate_bg'] = Tools::safe_color($cate_bg);
+        $block['data'][$i]['cate_color'] = $safe_color;
+        $block['data'][$i]['cate_bg'] = $safe_bg;
+        $block['data'][$i]['contrast_style'] = Tools::safe_contrast_style($safe_bg, $safe_color, 7.0);
         $j = 0;
         while (false !== ($all2 = $xoopsDB->fetchArray($result2))) {
             //以下會產生這些變數： $link_sn , $cate_sn , $link_title , $link_url , $link_desc , $link_sort , $link_counter , $unable_date , $uid , $post_date , $enable
@@ -63,6 +69,7 @@ function tad_link_all($options)
         }
         $i++;
     }
+    $block['direct_link'] = (1 == $options[0]);
     $block['display_type'] = $options[2];
     $block['show_title'] = $options[3];
     // die(var_export($block));
@@ -84,34 +91,42 @@ function tad_link_all_edit($options)
     $form = "{$menu['js']}
     <ol class='my-form'>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_TADLINK_ALL_EDIT_BITEM0 . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked0_0 name='options[0]' value='1'>" . _YES . "
-                <input type='radio' $chked0_1 name='options[0]' value='0'>" . _NO . "
-            </div>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_TADLINK_ALL_EDIT_BITEM0 . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' $chked0_0 name='options[0]' value='1'> " . _YES . "</label>
+                    <label class='me-3'><input type='radio' $chked0_1 name='options[0]' value='0'> " . _NO . "</label>
+                </div>
+            </fieldset>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_TAD_CATE_MENU . "</lable>
-            <div class='my-content'>
-                {$menu['form']}
-                <input type='hidden' name='options[1]' id='bb' value='{$options[1]}'>
-            </div>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_TAD_CATE_MENU . "</legend>
+                <div class='my-content'>
+                    {$menu['form']}
+                    <input type='hidden' name='options[1]' id='bb' value='{$options[1]}'>
+                </div>
+            </fieldset>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_TADLINK_LIST_TYPE . "</lable>
-            <div class='my-content'>
-                <input type='radio' $opt2_dropdown name='options[2]' value='dropdown'>" . _MB_TADLINK_TADLINK_DROPDOWN . "
-                <input type='radio' $opt2_list name='options[2]' value='list'>" . _MB_TADLINK_TADLINK_LIST . "
-            </div>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_TADLINK_LIST_TYPE . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' $opt2_dropdown name='options[2]' value='dropdown'> " . _MB_TADLINK_TADLINK_DROPDOWN . "</label>
+                    <label class='me-3'><input type='radio' $opt2_list name='options[2]' value='list'> " . _MB_TADLINK_TADLINK_LIST . "</label>
+                </div>
+            </fieldset>
         </li>
         <li class='my-row'>
-            <lable class='my-label'>" . _MB_TADLINK_SHOW_TITLE . "</lable>
-            <div class='my-content'>
-                <input type='radio' $chked3_0 name='options[3]' value='1'>" . _YES . "
-                <input type='radio' $chked3_1 name='options[3]' value='0'>" . _NO . '
-            </div>
+            <fieldset class='border-0 p-0 m-0'>
+                <legend class='my-label fs-6 mb-0'>" . _MB_TADLINK_SHOW_TITLE . "</legend>
+                <div class='my-content'>
+                    <label class='me-3'><input type='radio' $chked3_0 name='options[3]' value='1'> " . _YES . "</label>
+                    <label class='me-3'><input type='radio' $chked3_1 name='options[3]' value='0'> " . _NO . "</label>
+                </div>
+            </fieldset>
         </li>
-    </ol>';
+    </ol>";
 
     return $form;
 }
