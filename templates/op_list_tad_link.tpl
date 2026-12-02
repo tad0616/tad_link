@@ -153,7 +153,7 @@
 
                         <div class="col-sm-9">
 
-                            <{if $tad_link_adm or $link.uid==$now_uid}>
+                            <{if $tad_link_adm or ($now_uid and $link.uid==$now_uid)}>
                                 <div class="pull-right float-right pull-end">
                                     <a href="javascript:delete_tad_link_func(<{$link.link_sn}>)" class="btn btn-sm btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <{$smarty.const._TAD_DEL}></a>
                                     <a href="index.php?op=tad_link_form&link_sn=<{$link.link_sn}>" class="btn btn-sm btn-warning"><i class="fa fa-pen-to-square" aria-hidden="true"></i> <{$smarty.const._TAD_EDIT}></a>
@@ -161,7 +161,7 @@
                             <{/if}>
 
                             <div style="font-size: 1.5rem;">
-                                <a href="index.php?link_sn=<{$link.link_sn}>" <{$link.js_class}>><{if $link.link_title|default:false}><{$link.link_title}><{else}><{$link.link_url}><{/if}></a>
+                                <a href="index.php?link_sn=<{$link.link_sn}>"><{if $link.link_title|default:false}><{$link.link_title}><{else}><{$link.link_url}><{/if}></a>
                             </div>
 
                             <div style="font-size: 0.75rem; margin: 10px 0px;">

@@ -63,7 +63,8 @@ class Update
                 $xoopsDB->queryF($sql);
 
                 //連同樣板以及樣板實體檔案也要刪掉
-                $sql = 'delete from ' . $xoopsDB->prefix('tplfile') . ' as a
+                //多表刪除需指明要刪的表（DELETE a, b FROM ...），否則是語法錯誤
+                $sql = 'delete a, b from ' . $xoopsDB->prefix('tplfile') . ' as a
                 left join ' . $xoopsDB->prefix('tplsource') . "  as b on a.tpl_id=b.tpl_id
                 where a.tpl_refid='$bid' and a.tpl_module='tad_link' and a.tpl_type='block'";
                 $xoopsDB->queryF($sql);
@@ -108,13 +109,41 @@ class Update
         }
     }
 
+    //舊版欄位為 smallint（上限 65535），uid 與人氣會溢位；順便補常用查詢索引
+    public static function chk_chk2()
+    {
+        global $xoopsDB;
+        $result = $xoopsDB->queryF('SHOW COLUMNS FROM ' . $xoopsDB->prefix('tad_link') . " LIKE 'uid'");
+        $col    = $result ? $xoopsDB->fetchArray($result) : false;
+
+        return $col && false !== stripos($col['Type'], 'smallint');
+    }
+
+    public static function go_update2()
+    {
+        global $xoopsDB;
+        $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tad_link') . "
+        MODIFY `link_sn` int(10) unsigned NOT NULL auto_increment COMMENT '連結編號',
+        MODIFY `cate_sn` smallint(5) unsigned NOT NULL COMMENT '所屬分類',
+        MODIFY `link_url` varchar(1000) NOT NULL COMMENT '網站連結',
+        MODIFY `link_sort` int(10) unsigned NOT NULL COMMENT '網站排序',
+        MODIFY `link_counter` int(10) unsigned NOT NULL COMMENT '人氣',
+        MODIFY `uid` mediumint(8) unsigned NOT NULL COMMENT '發布者',
+        ADD INDEX `cate_sort` (`cate_sn`, `link_sort`)";
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+
+        $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tad_link_cate') . ' ADD INDEX `of_cate_sort` (`of_cate_sn`, `cate_sort`)';
+        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+    }
+
     //自動取得顏色
     private static function cate_sn2color($cate_sn = '')
     {
         $R = $G = $B = 255;
         $m = ceil($cate_sn / 6);
         $n = $cate_sn % 6;
-        $degree = (int) ($cate_sn) * 3 * $m;
+        //分類多時會超過 255 變負數，夾在 255 內
+        $degree = min(255, (int) ($cate_sn) * 3 * $m);
 
         if (0 == $n) {
             $R -= $degree;

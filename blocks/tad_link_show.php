@@ -5,9 +5,7 @@ use XoopsModules\Tad_link\Tools;
 function tad_link_show($options)
 {
     global $xoopsDB;
-    if (empty($options[0])) {
-        $options[0] = 10;
-    }
+    $options[0] = (int) $options[0] > 0 ? (int) $options[0] : 10;
 
     if ('new' === $options[4]) {
         $order = 'ORDER BY `post_date` desc';
@@ -19,7 +17,9 @@ function tad_link_show($options)
 
     //今天日期
     $today = date('Y-m-d');
-    $and_cate = empty($options[6]) ? '' : 'AND `cate_sn` IN(' . $options[6] . ')';
+    //區塊選項直接串進 SQL，逐一轉整數
+    $cate_ids = array_filter(array_map('intval', explode(',', (string) ($options[6] ?? ''))));
+    $and_cate = empty($cate_ids) ? '' : 'AND `cate_sn` IN(' . implode(',', $cate_ids) . ')';
     $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link') . "` WHERE `enable`='1' AND (`unable_date`='0000-00-00' OR `unable_date` >= '{$today}') $and_cate $order LIMIT 0,{$options[0]}";
     $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 

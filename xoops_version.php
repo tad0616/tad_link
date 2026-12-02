@@ -22,7 +22,7 @@ $modversion['module_website_name'] = _MI_TAD_WEB;
 $modversion['module_status'] = 'release';
 $modversion['author_website_url'] = 'https://tad0616.net/';
 $modversion['author_website_name'] = _MI_TAD_WEB;
-$modversion['min_php'] = 5.4;
+$modversion['min_php'] = '8.2'; // FILTER_FLAG_GLOBAL_RANGE 需要 8.2
 $modversion['min_xoops'] = '2.5.10';
 
 //---paypal資訊---//

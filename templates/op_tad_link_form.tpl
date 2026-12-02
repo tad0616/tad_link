@@ -3,17 +3,22 @@
         $(document).ready(function(){
             $('#LinkGet').click(function() {
                 $.post("link_ajax.php", { url: $('#LinkUrl').val()},
-                function(data) {
-                    var obj = JSON.parse(data);
-                    $('#LinkTitle').val(obj.title);
-                    $('#LinkDesc').val(obj.description);
-                    $('#thumb').attr("src","https://capture.heartrails.com/400x300/border?"+$('#LinkUrl').val());
-                });
+                function(obj) {
+                    if (obj.title) { $('#LinkTitle').val(obj.title); }
+                    if (obj.description) { $('#LinkDesc').val(obj.description); }
+                    preview_thumb();
+                }, 'json');
             });
 
-            $('#thumb').click(function() {
-                $('#thumb').attr("src","https://capture.heartrails.com/400x300/border?"+$('#LinkUrl').val());
-            });
+            $('#thumb').click(preview_thumb);
+
+            //站內相對路徑無法截圖，只預覽 http(s) 網址
+            function preview_thumb() {
+                var url = $('#LinkUrl').val();
+                if (/^https?:\/\//i.test(url)) {
+                    $('#thumb').attr("src","https://capture.heartrails.com/400x300/border?"+url);
+                }
+            }
         });
     </script>
 
@@ -22,7 +27,7 @@
         <form action="index.php" method="post" id="myForm" enctype="multipart/form-data" role="form" class="form-horizontal">
             <div class="form-group row mb-3">
                 <div class="col-sm-12">
-                    <input type="text" name="link_url" id="LinkUrl" style="font-size: 1.5rem;" class="validate[required,custom[url]] form-control" placeholder="https://<{$smarty.const._MD_TADLINK_LINK_URL}>" value="<{$link_url|default:''}>">
+                    <input type="text" name="link_url" id="LinkUrl" style="font-size: 1.5rem;" class="validate[required] form-control" placeholder="https://<{$smarty.const._MD_TADLINK_LINK_URL}>" value="<{$link_url|default:''}>">
                 </div>
             </div>
 
@@ -31,7 +36,7 @@
                     <input type="text" name="link_title" id="LinkTitle" class="validate[required] form-control" placeholder="<{$smarty.const._MD_TADLINK_LINK_TITLE}>" value="<{$link_title|default:''}>">
                 </div>
                 <div class="col-sm-4">
-                    <input type="text" name="unable_date" class="form-control" value="<{$unable_date|default:''}>" id="unable_date" placeholder="<{$smarty.const._MD_TADLINK_UNABLE_DATE}>"  onClick="WdatePicker({dateFmt:'yyyy-MM-dd' , startDate:'%y-%M-%d}'})">
+                    <input type="text" name="unable_date" class="form-control" value="<{$unable_date|default:''}>" id="unable_date" placeholder="<{$smarty.const._MD_TADLINK_UNABLE_DATE}>"  onClick="WdatePicker({dateFmt:'yyyy-MM-dd' , startDate:'%y-%M-%d'})">
                 </div>
                 <div class="col-sm-2">
                     <button type="button" id="LinkGet" class="btn btn-primary pull-right float-right pull-end"><i class="fa fa-cloud-download" aria-hidden="true"></i> <{$smarty.const._MD_TADLINK_AUTOGET}></button>

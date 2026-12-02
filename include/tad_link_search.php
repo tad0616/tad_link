@@ -3,15 +3,11 @@
 function tad_link_search($queryarray, $andor, $limit, $offset, $userid)
 {
     global $xoopsDB;
-    if (is_array($queryarray)) {
-        foreach ($queryarray as $k => $v) {
-            $arr[$k] = $xoopsDB->escape($v);
-        }
-        $queryarray = $arr;
-    } else {
-        $queryarray = [];
-    }
-    $sql = 'SELECT `link_sn`,`link_title`,`link_url`,`post_date`, `uid` FROM ' . $xoopsDB->prefix('tad_link') . " WHERE enable='1'";
+    $queryarray = is_array($queryarray) ? array_values(array_map([$xoopsDB, 'escape'], $queryarray)) : [];
+    $andor      = 'OR' === strtoupper((string) $andor) ? 'OR' : 'AND';
+    $userid     = (int) $userid;
+    $today      = date('Y-m-d');
+    $sql = 'SELECT `link_sn`,`link_title`,`link_url`,`post_date`, `uid` FROM ' . $xoopsDB->prefix('tad_link') . " WHERE enable='1' AND (`unable_date`='0000-00-00' OR `unable_date` >= '{$today}')";
     if (0 != $userid) {
         $sql .= ' AND uid=' . $userid . ' ';
     }

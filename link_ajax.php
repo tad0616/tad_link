@@ -6,20 +6,20 @@ require_once __DIR__ . '/header.php';
 
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
+header('Content-Type: application/json; charset=utf-8');
 $xoopsLogger->activated = false;
 //僅限有發布權限者（含被授權的訪客群組），只抓公開 http/https，避免被當成匿名代理或讀取本機檔案（file://）
 if (!$tad_link_adm && !Utility::get_gperm_cate_arr('tad_link_post', 'tad_link')) {
-    die(_TAD_PERMISSION_DENIED);
+    die(json_encode(['error' => _TAD_PERMISSION_DENIED]));
 }
 $url = Tools::safe_url(Request::getString('url'));
 
-$date['metaTags']['description']['value'] = $date['title'] = '';
-if (!empty($url)) {
-    $date = getUrlData($url);
-    $web['title'] = $date['title'];
-    $web['description'] = $date['metaTags']['description']['value'];
-    echo json_encode($web);
-}
+//一律回 JSON；抓不到或沒有 description 時給空字串
+$date = empty($url) ? false : getUrlData($url);
+echo json_encode([
+    'title'       => (string) ($date['title'] ?? ''),
+    'description' => (string) ($date['metaTags']['description']['value'] ?? ''),
+]);
 
 function getUrlData($url)
 {

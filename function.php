@@ -51,6 +51,7 @@ function get_tad_link_cate_options($page = '', $mode = 'edit', $default_cate_sn 
             $w = ('admin' === $page) ? _MA_TADLINK_CATE_COUNT : _MD_TADLINK_CATE_COUNT;
             $counter = ' (' . sprintf($w, $count[$cate_sn]) . ') ';
         }
+        $cate_title = htmlspecialchars((string) $cate_title, ENT_QUOTES);
         $main .= "<option value=$cate_sn $selected>{$prefix}{$cate_title}{$counter}</option>";
         $main .= get_tad_link_cate_options($page, $mode, $default_cate_sn, $default_of_cate_sn, $unselect_level, $cate_sn, $level);
     }
@@ -73,20 +74,14 @@ function tad_link_cate_max_sort($of_cate_sn = '0')
 //刪除tad_link某筆資料資料
 function delete_tad_link($link_sn = '')
 {
-    global $xoopsDB, $now_uid, $tad_link_adm;
-    //訪客（uid=0）不可刪除，避免刪到 uid=0 的資料
-    if (!$tad_link_adm && empty($now_uid)) {
+    global $xoopsDB;
+    //只有管理員或發布者本人可刪（訪客 uid=0 一律不行）
+    if (!Tools::can_edit_link($link_sn)) {
         return;
     }
 
-    $and_uid = $tad_link_adm ? '' : "AND uid = ?";
-    $sql = 'DELETE FROM ' . $xoopsDB->prefix('tad_link') . " WHERE link_sn = ? {$and_uid}";
-    $params = [$link_sn];
-
-    if (!empty($and_uid)) {
-        $params[] = $now_uid;
-    }
-
-    Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
+    $sql = 'DELETE FROM ' . $xoopsDB->prefix('tad_link') . ' WHERE link_sn = ?';
+    Utility::query($sql, 'i', [(int) $link_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Tools::del_pic($link_sn);
 
 }

@@ -10,6 +10,10 @@ class Tools
     public static function safe_url($url)
     {
         $url = trim((string) $url);
+        //含控制字元（\r\n 等）一律拒絕，避免標頭注入或瀏覽器解析差異
+        if (preg_match('/[\x00-\x1f\x7f]/', $url)) {
+            return '';
+        }
 
         //接受 http(s):// 與站內絕對路徑（/uploads/x.pdf）；擋 // 與 /\ 開頭（瀏覽器會當成外站）
         return preg_match('#^(https?://|/(?![/\\\\]))#i', $url) ? $url : '';
@@ -91,6 +95,52 @@ class Tools
         return (int) $owner === $uid;
     }
 
+//下架日只收 YYYY-MM-DD 且為有效日期，其餘視為不下架
+    public static function safe_date($date)
+    {
+        $date = trim((string) $date);
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])) {
+            return $date;
+        }
+
+        return '0000-00-00';
+    }
+
+//分類顏色會輸出到 style 與 JS，只收 #hex、rgb()/rgba() 或色彩名稱
+    public static function safe_color($color)
+    {
+        $color = trim((string) $color);
+
+        return preg_match('/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|[a-z]+)$/i', $color) ? $color : '';
+    }
+
+//刪除連結的圖片與縮圖
+    public static function del_pic($link_sn)
+    {
+        $link_sn = (int) $link_sn;
+        foreach ([_TADLINK_PIC_PATH, _TADLINK_THUMB_PIC_PATH] as $dir) {
+            if (is_file("{$dir}/{$link_sn}.jpg")) {
+                unlink("{$dir}/{$link_sn}.jpg");
+            }
+        }
+    }
+
+//$to_cate_sn 是否為 $cate_sn 的子孫分類（搬移分類時防止形成迴圈）
+    public static function is_sub_cate($cate_sn, $to_cate_sn)
+    {
+        global $xoopsDB;
+        $sql    = 'SELECT `cate_sn` FROM `' . $xoopsDB->prefix('tad_link_cate') . '` WHERE `of_cate_sn`=?';
+        $result = Utility::query($sql, 'i', [(int) $cate_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+        while (list($sub_cate_sn) = $xoopsDB->fetchRow($result)) {
+            if ($sub_cate_sn == $to_cate_sn || self::is_sub_cate($sub_cate_sn, $to_cate_sn)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
 //分類底下的連結數
     public static function tad_link_cate_count()
     {
@@ -126,6 +176,7 @@ class Tools
 
         $option = '';
         while (list($cate_sn, $cate_title) = $xoopsDB->fetchRow($result)) {
+            $cate_title   = htmlspecialchars((string) $cate_title, ENT_QUOTES);
             $cate_counter = isset($counter[$cate_sn]) ? '(' . $counter[$cate_sn] . ')' : '';
             $js .= "if(document.getElementById('c{$cate_sn}').checked){
                 arr[i] = document.getElementById('c{$cate_sn}').value;

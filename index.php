@@ -95,7 +95,9 @@ require_once XOOPS_ROOT_PATH . '/footer.php';
 //列出所有tad_link資料
 function list_tad_link($show_cate_sn = '', $mode = '')
 {
-    global $xoopsDB, $xoopsModuleConfig, $xoopsTpl, $tad_link_adm;
+    global $xoopsDB, $xoopsModuleConfig, $xoopsTpl, $tad_link_adm, $now_uid, $xoTheme;
+    //列表下方有快速新增表單，下架日欄位要用
+    $xoTheme->addScript('modules/tadtools/My97DatePicker/WdatePicker.js');
 
     //判斷某人在哪些類別中有發表(post)的權利
     $post_cate_arr = Utility::get_gperm_cate_arr('tad_link_post', 'tad_link');
@@ -175,7 +177,10 @@ function list_tad_link($show_cate_sn = '', $mode = '')
     $xoopsTpl->assign('mode', $mode);
 
     $categoryHelper = new CategoryHelper('tad_link_cate', 'cate_sn', 'of_cate_sn', 'cate_title');
-    $xoopsTpl->assign('cate', $categoryHelper->getCategory($show_cate_sn, 'tad_link'));
+    //cate_sn=0 時 getCategory 會對 false 寫入而觸發 Deprecated
+    $show_cate      = $show_cate_sn ? $categoryHelper->getCategory($show_cate_sn, 'tad_link') : [];
+    $show_cate['cate_title'] = $myts->htmlSpecialChars($show_cate['cate_title'] ?? '');
+    $xoopsTpl->assign('cate', $show_cate);
     // $xoopsTpl->assign('cate', get_tad_link_cate($show_cate_sn));
 
     $xoopsTpl->assign('count', ++$i);
@@ -202,11 +207,14 @@ function list_tad_link($show_cate_sn = '', $mode = '')
     $ztree_code = $Ztree->render();
     $xoopsTpl->assign('ztree_code', $ztree_code);
 
-    if ($tad_link_adm or $post_cate_arr) {
+    //登入者都可能是某些連結的發布者（即使之後被拿掉發布權限），刪除鈕要有對應的 JS
+    if ($tad_link_adm or $now_uid) {
         $token       = $GLOBALS['xoopsSecurity']->createToken();
         $SweetAlert2 = new SweetAlert2();
         $SweetAlert2->setVar('method', 'post');
-        $SweetAlert2->render('delete_tad_link_func', "index.php?op=delete_tad_link&mode=batch&cate_sn={$show_cate_sn}&XOOPS_TOKEN_REQUEST={$token}&link_sn=", 'link_sn');
+        $SweetAlert2->render('delete_tad_link_func', "index.php?op=delete_tad_link&mode={$mode}&cate_sn={$show_cate_sn}&XOOPS_TOKEN_REQUEST={$token}&link_sn=", 'link_sn');
+    }
+    if ($tad_link_adm or $post_cate_arr) {
         Utility::token_form();
         //批次模式拖曳排序用
         $xoopsTpl->assign('sort_token', $GLOBALS['xoopsSecurity']->createToken());
@@ -222,14 +230,15 @@ function show_one_tad_link($link_sn = '')
 
     $width = empty($xoopsModuleConfig['pic_width']) ? 400 : $xoopsModuleConfig['pic_width'];
 
-    if (empty($link_title) and empty($link_url)) {
-        $all = get_tad_link($link_sn);
-        foreach ($all as $k => $v) {
-            $$k = $v;
-        }
-        $cate       = get_tad_link_cate_all();
-        $cate_title = $cate[$cate_sn]['cate_title'];
+    $all = get_tad_link($link_sn);
+    if (empty($all)) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
+    foreach ($all as $k => $v) {
+        $$k = $v;
+    }
+    $cate       = get_tad_link_cate_all();
+    $cate_title = $cate[$cate_sn]['cate_title'] ?? '';
 
     $myts       = MyTextSanitizer::getInstance();
     $link_url   = $myts->htmlSpecialChars(Tools::safe_url($link_url));
@@ -251,7 +260,7 @@ function show_one_tad_link($link_sn = '')
     $xoopsTpl->assign('push_url', $push_url);
     $xoopsTpl->assign('op', 'show_one_tad_link');
 
-    if ($tad_link_adm or $now_uid == $uid) {
+    if ($tad_link_adm or ($now_uid and $now_uid == $uid)) {
         $token       = $GLOBALS['xoopsSecurity']->createToken();
         $SweetAlert2 = new SweetAlert2();
         $SweetAlert2->setVar('method', 'post');
@@ -282,16 +291,16 @@ function new_tad_link_cate($of_cate_sn = 0, $cate_title = '')
 function insert_tad_link()
 {
     global $xoopsDB, $xoopsUser, $tad_link_adm;
-    $link_title  = (string) $_POST['link_title'];
-    $link_url    = Tools::safe_url($_POST['link_url']);
-    $link_desc   = (string) $_POST['link_desc'];
-    $new_cate    = (string) $_POST['new_cate'];
-    $unable_date = empty($_POST['unable_date']) ? '0000-00-00' : $_POST['unable_date'];
-    $enable      = (int) $_POST['enable'];
+    $link_title  = (string) ($_POST['link_title'] ?? '');
+    $link_url    = Tools::safe_url($_POST['link_url'] ?? '');
+    $link_desc   = (string) ($_POST['link_desc'] ?? '');
+    $new_cate    = (string) ($_POST['new_cate'] ?? '');
+    $unable_date = Tools::safe_date($_POST['unable_date'] ?? '');
+    $enable      = '0' === ($_POST['enable'] ?? '1') ? '0' : '1';
     if ('' === $link_url) {
         redirect_header('index.php?op=tad_link_form', 3, _MD_TADLINK_URL_INVALID);
     }
-    $cate_sn     = (int) $_POST['cate_sn'];
+    $cate_sn     = (int) ($_POST['cate_sn'] ?? 0);
 
     //新分類只限管理員（new_tad_link_cate 對非管理員回 null，會把原選分類蓋掉）
     if ($tad_link_adm && !empty($new_cate)) {
@@ -341,12 +350,12 @@ function update_tad_link($link_sn = '')
     if (!Tools::can_edit_link($link_sn)) {
         redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
-    $link_title  = (string) $_POST['link_title'];
-    $link_url    = Tools::safe_url($_POST['link_url']);
-    $link_desc   = (string) $_POST['link_desc'];
-    $new_cate    = (string) $_POST['new_cate'];
-    $unable_date = empty($_POST['unable_date']) ? '0000-00-00' : $_POST['unable_date'];
-    $cate_sn     = (int) $_POST['cate_sn'];
+    $link_title  = (string) ($_POST['link_title'] ?? '');
+    $link_url    = Tools::safe_url($_POST['link_url'] ?? '');
+    $link_desc   = (string) ($_POST['link_desc'] ?? '');
+    $new_cate    = (string) ($_POST['new_cate'] ?? '');
+    $unable_date = Tools::safe_date($_POST['unable_date'] ?? '');
+    $cate_sn     = (int) ($_POST['cate_sn'] ?? 0);
     if ('' === $link_url) {
         redirect_header("index.php?op=tad_link_form&link_sn={$link_sn}", 3, _MD_TADLINK_URL_INVALID);
     }
@@ -386,18 +395,11 @@ function update_tad_link($link_sn = '')
 //批次刪除tad_link某筆資料資料
 function delete_all_link($all_sn = '')
 {
-    global $xoopsDB, $now_uid, $tad_link_adm;
-
-    //all_sn 來自請求，只取正整數，避免 SQL 注入
-    $ids = array_values(array_filter(array_map('intval', explode(',', (string) $all_sn))));
-    if (empty($ids) || (!$tad_link_adm && empty($now_uid))) {
-        return;
+    //all_sn 來自請求，只取正整數；逐筆走 delete_tad_link（含權限檢查與刪圖）
+    // ponytail: 一筆一次查詢，批次量是單頁連結數，夠用
+    foreach (array_filter(array_map('intval', explode(',', (string) $all_sn))) as $link_sn) {
+        delete_tad_link($link_sn);
     }
-    $and_uid = $tad_link_adm ? '' : 'AND `uid` = ?';
-    $sql     = 'DELETE FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `link_sn` IN(' . implode(',', array_fill(0, count($ids), '?')) . ') ' . $and_uid;
-    $params  = $tad_link_adm ? $ids : array_merge($ids, [(int) $now_uid]);
-    Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
-
 }
 
 function go_url($link_sn)
@@ -548,9 +550,8 @@ function get_tad_link($link_sn = '')
     $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `link_sn`=?';
     $result = Utility::query($sql, 'i', [$link_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $data = $xoopsDB->fetchArray($result);
-
-    return $data;
+    //查無資料時 fetchArray 回 false/null，統一回空陣列，避免呼叫端 foreach(false) 或 false 轉陣列
+    return $xoopsDB->fetchArray($result) ?: [];
 }
 
 //取得tad_link_cate所有資料陣列
@@ -560,6 +561,7 @@ function get_tad_link_cate_all()
     $sql    = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link_cate') . '`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
+    $data_arr = [];
     while (false !== ($data = $xoopsDB->fetchArray($result))) {
         $cate_sn            = (int) ($data['cate_sn']);
         $data_arr[$cate_sn] = $data;

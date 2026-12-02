@@ -11,6 +11,7 @@ use XoopsModules\Tad_link\Tools;
 $xoopsOption['template_main'] = 'tad_link_admin.tpl';
 require_once __DIR__ . '/header.php';
 require_once dirname(__DIR__) . '/function.php';
+xoops_loadLanguage('admin', 'tadtools'); //_MA_TREETABLE_MOVE_ERROR2
 /*-----------執行動作判斷區----------*/
 $op      = Request::getString('op');
 $g2p     = Request::getInt('g2p');
@@ -79,7 +80,8 @@ function list_tad_link_data($cate_sn = '')
     global $xoopsDB, $xoopsTpl, $g2p;
 
     $categoryHelper = new CategoryHelper('tad_link_cate', 'cate_sn', 'of_cate_sn', 'cate_title');
-    $cate           = $categoryHelper->getCategory($cate_sn, 'tad_link');
+    //cate_sn=0 時 getCategory 會對 false 寫入而觸發 Deprecated
+    $cate           = $cate_sn ? $categoryHelper->getCategory($cate_sn, 'tad_link') : [];
 
     $where_cate_sn = !empty($cate_sn) ? "where a.cate_sn='{$cate_sn}' order by a.link_sort, a.post_date desc" : 'order by a.link_sort, a.post_date desc';
 
@@ -105,6 +107,7 @@ function list_tad_link_data($cate_sn = '')
         $i++;
     }
     Utility::get_jquery(true);
+    $cate['cate_title'] = $myts->htmlSpecialChars($cate['cate_title'] ?? '');
 
     $xoopsTpl->assign('cate_sn', $cate_sn);
     $xoopsTpl->assign('data', $data);
@@ -137,6 +140,9 @@ function list_tad_link_cate_tree($def_cate_sn = '')
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
     while (list($cate_sn, $of_cate_sn, $cate_title, $cate_bg, $cate_color) = $xoopsDB->fetchRow($result)) {
+        //顏色會串進 JS 物件字面量，只收合法色碼
+        $cate_bg         = Tools::safe_color($cate_bg);
+        $cate_color      = Tools::safe_color($cate_color);
         $font_style      = $def_cate_sn == $cate_sn ? ", font:{'background-color':'yellow', 'color':'black', 'font-size': '0.8rem', 'height': '1.3rem'}" : ", font:{'background-color':'$cate_bg', 'color':'$cate_color', 'font-size': '0.8rem', 'height': '1.3rem'}";
         $open            = in_array($cate_sn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($cate_count[$cate_sn]) ? '' : " ({$cate_count[$cate_sn]})";
@@ -174,10 +180,10 @@ function tad_link_cate_form($cate_sn = '')
     //預設值設定
     $cate_sn    = (!isset($DBV['cate_sn'])) ? '' : $DBV['cate_sn'];
     $of_cate_sn = (!isset($DBV['of_cate_sn'])) ? '' : $DBV['of_cate_sn'];
-    $cate_title = (!isset($DBV['cate_title'])) ? '' : $DBV['cate_title'];
+    $cate_title = htmlspecialchars((string) ($DBV['cate_title'] ?? ''), ENT_QUOTES);
     $cate_sort  = (!isset($DBV['cate_sort'])) ? tad_link_cate_max_sort() : $DBV['cate_sort'];
-    $cate_bg    = (!isset($DBV['cate_bg'])) ? '' : $DBV['cate_bg'];
-    $cate_color = (!isset($DBV['cate_color'])) ? '' : $DBV['cate_color'];
+    $cate_bg    = Tools::safe_color($DBV['cate_bg'] ?? '');
+    $cate_color = Tools::safe_color($DBV['cate_color'] ?? '');
 
     $mod_id            = $xoopsModule->getVar('mid');
     $modulepermHandler = xoops_getHandler('groupperm');
@@ -215,11 +221,11 @@ function insert_tad_link_cate()
 {
     global $xoopsDB;
 
-    $cate_title = (string) $_POST['cate_title'];
-    $cate_bg    = (string) $_POST['cate_bg'];
-    $cate_color = (string) $_POST['cate_color'];
-    $of_cate_sn = (int) $_POST['of_cate_sn'];
-    $cate_sort  = (int) $_POST['cate_sort'];
+    $cate_title = (string) ($_POST['cate_title'] ?? '');
+    $cate_bg    = Tools::safe_color($_POST['cate_bg'] ?? '');
+    $cate_color = Tools::safe_color($_POST['cate_color'] ?? '');
+    $of_cate_sn = (int) ($_POST['of_cate_sn'] ?? 0);
+    $cate_sort  = (int) ($_POST['cate_sort'] ?? 0);
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_link_cate') . '` (`of_cate_sn`, `cate_title`, `cate_sort`, `cate_bg`, `cate_color`) VALUES (?, ?, ?, ?, ?)';
     Utility::query($sql, 'isiss', [$of_cate_sn, $cate_title, $cate_sort, $cate_bg, $cate_color]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -232,7 +238,7 @@ function insert_tad_link_cate()
     //     $catalog_up = Utility::get_perm($of_cate_sn, 'tad_link_post');
     // }
     //寫入權限
-    Utility::save_perm($_POST['tad_link_post'], $cate_sn, 'tad_link_post');
+    Utility::save_perm($_POST['tad_link_post'] ?? [], $cate_sn, 'tad_link_post');
 
     return $cate_sn;
 }
@@ -242,11 +248,16 @@ function update_tad_link_cate($cate_sn = '')
 {
     global $xoopsDB;
 
-    $cate_title = (string) $_POST['cate_title'];
-    $cate_bg    = (string) $_POST['cate_bg'];
-    $cate_color = (string) $_POST['cate_color'];
-    $of_cate_sn = (int) $_POST['of_cate_sn'];
-    $cate_sort  = (int) $_POST['cate_sort'];
+    $cate_title = (string) ($_POST['cate_title'] ?? '');
+    $cate_bg    = Tools::safe_color($_POST['cate_bg'] ?? '');
+    $cate_color = Tools::safe_color($_POST['cate_color'] ?? '');
+    $of_cate_sn = (int) ($_POST['of_cate_sn'] ?? 0);
+    $cate_sort  = (int) ($_POST['cate_sort'] ?? 0);
+
+    //父分類不可是自己或自己的子孫，否則分類樹形成迴圈
+    if ($of_cate_sn == $cate_sn || Tools::is_sub_cate($cate_sn, $of_cate_sn)) {
+        redirect_header("main.php?op=tad_link_cate_form&cate_sn={$cate_sn}", 3, _MA_TREETABLE_MOVE_ERROR2);
+    }
 
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_link_cate') . '` SET
     `of_cate_sn` = ?,
@@ -262,7 +273,7 @@ function update_tad_link_cate($cate_sn = '')
     //     $catalog_up = Utility::get_perm($of_cate_sn, 'tad_link_post');
     // }
     //寫入權限
-    Utility::save_perm($_POST['tad_link_post'], $cate_sn, 'tad_link_post');
+    Utility::save_perm($_POST['tad_link_post'] ?? [], $cate_sn, 'tad_link_post');
 
     return $cate_sn;
 }
@@ -270,12 +281,27 @@ function update_tad_link_cate($cate_sn = '')
 //刪除tad_link_cate某筆資料資料
 function delete_tad_link_cate($cate_sn = '')
 {
-    global $xoopsDB;
-    //先刪除底下所有連結
+    global $xoopsDB, $xoopsModule;
+    $cate_sn = (int) $cate_sn;
+
+    //先刪除底下所有連結（含圖片）
+    $sql    = 'SELECT `link_sn` FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `cate_sn` =?';
+    $result = Utility::query($sql, 'i', [$cate_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    while (list($link_sn) = $xoopsDB->fetchRow($result)) {
+        Tools::del_pic($link_sn);
+    }
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `cate_sn` =?';
     Utility::query($sql, 'i', [$cate_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+
+    //子分類往上接到被刪分類的父分類，避免變孤兒
+    $sql = 'UPDATE `' . $xoopsDB->prefix('tad_link_cate') . '` AS a
+    JOIN `' . $xoopsDB->prefix('tad_link_cate') . '` AS b ON b.`cate_sn` = ?
+    SET a.`of_cate_sn` = b.`of_cate_sn` WHERE a.`of_cate_sn` = ?';
+    Utility::query($sql, 'ii', [$cate_sn, $cate_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
     $sql = 'DELETE FROM `' . $xoopsDB->prefix('tad_link_cate') . '` WHERE `cate_sn` =?';
     Utility::query($sql, 'i', [$cate_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
+    //一併清掉該分類的發布權限
+    xoops_getHandler('groupperm')->deleteByModule($xoopsModule->getVar('mid'), 'tad_link_post', $cate_sn);
 }

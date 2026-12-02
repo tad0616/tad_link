@@ -21,7 +21,7 @@ while (list($cate_sn, $cate_title) = $xoopsDB->fetchRow($result)) {
     $item_list[$cate_sn] = $cate_title;
 }
 if (empty($item_list)) {
-    redirect_header('main.php', 3, "請先建立分類，始能設定權限");
+    redirect_header('main.php', 3, _MA_TADLINK_NEED_CATE);
 }
 $perm_desc = '';
 

@@ -11,7 +11,9 @@ function tad_link_all($options)
     $block = [];
     //今天日期
     $today = date('Y-m-d');
-    $and_cate = empty($options[1]) ? '' : "WHERE `cate_sn` IN ({$options[1]})";
+    //區塊選項直接串進 SQL，逐一轉整數
+    $cate_ids = array_filter(array_map('intval', explode(',', (string) ($options[1] ?? ''))));
+    $and_cate = empty($cate_ids) ? '' : 'WHERE `cate_sn` IN (' . implode(',', $cate_ids) . ')';
     $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link_cate') . "` $and_cate ORDER BY `of_cate_sn`, `cate_sort`";
     $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
@@ -22,7 +24,8 @@ function tad_link_all($options)
             $$k = $v;
         }
 
-        $link_js = (1 == $options[0]) ? "window.open(this.value,'_blank');" : "location.href='" . XOOPS_URL . "/modules/tad_link/index.php?link_sn='+this.value";
+        //option 的 value 已是完整網址，兩種模式都直接用
+        $link_js = (1 == $options[0]) ? "if(this.value){window.open(this.value,'_blank');}" : 'if(this.value){location.href=this.value;}';
 
         $sql2 = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link') . "` WHERE `cate_sn` ='$cate_sn' AND `enable`='1' AND (`unable_date`='0000-00-00' OR `unable_date` >= '$today') ORDER BY `link_sort`";
         $result2 = $xoopsDB->query($sql2) or Utility::web_error($sql2);
@@ -37,8 +40,8 @@ function tad_link_all($options)
         $block['data'][$i]['link_js'] = $link_js;
         $block['data'][$i]['cate_title'] = $cate_title;
         $block['data'][$i]['cate_sn'] = $cate_sn;
-        $block['data'][$i]['cate_color'] = $cate_color;
-        $block['data'][$i]['cate_bg'] = $cate_bg;
+        $block['data'][$i]['cate_color'] = Tools::safe_color($cate_color);
+        $block['data'][$i]['cate_bg'] = Tools::safe_color($cate_bg);
         $j = 0;
         while (false !== ($all2 = $xoopsDB->fetchArray($result2))) {
             //以下會產生這些變數： $link_sn , $cate_sn , $link_title , $link_url , $link_desc , $link_sort , $link_counter , $unable_date , $uid , $post_date , $enable
@@ -49,7 +52,8 @@ function tad_link_all($options)
             $link_url = $myts->htmlSpecialChars(Tools::safe_url($link_url));
             $link_title = $myts->htmlSpecialChars($link_title);
 
-            $val = (1 == $options[0]) ? $link_url : "index.php?link_sn=$link_sn";
+            //區塊會出現在其他模組頁，站內連結要用絕對網址
+            $val = (1 == $options[0]) ? $link_url : XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
             if (empty($val)) {
                 $val = '#';
             }
@@ -70,8 +74,8 @@ function tad_link_all_edit($options)
 {
     $chked0_0 = ('1' == $options[0]) ? 'checked' : '';
     $chked0_1 = ('0' == $options[0]) ? 'checked' : '';
-    $chked3_0 = ('1' == $options[0]) ? 'checked' : '';
-    $chked3_1 = ('0' == $options[0]) ? 'checked' : '';
+    $chked3_0 = ('1' == $options[3]) ? 'checked' : '';
+    $chked3_1 = ('0' == $options[3]) ? 'checked' : '';
     $opt2_dropdown = ('list' !== $options[2]) ? 'checked' : '';
     $opt2_list = ('list' === $options[2]) ? 'checked' : '';
 
