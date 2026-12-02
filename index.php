@@ -234,6 +234,9 @@ function show_one_tad_link($link_sn = '')
     if (empty($all)) {
         redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
+    if (!Tools::link_available($all)) {
+        redirect_header('index.php', 3, _MD_TADLINK_LINK_UNAVAILABLE);
+    }
     foreach ($all as $k => $v) {
         $$k = $v;
     }
@@ -405,6 +408,9 @@ function delete_all_link($all_sn = '')
 function go_url($link_sn)
 {
     $data = get_tad_link($link_sn);
+    if (!$data || !Tools::link_available($data)) {
+        redirect_header('index.php', 3, _MD_TADLINK_LINK_UNAVAILABLE);
+    }
     //只導向 http/https，避免 fopen 讀取本機檔案（file://、php:// 或相對路徑）
     $data['link_url'] = Tools::safe_url($data['link_url'] ?? '');
     if ('' === $data['link_url']) {

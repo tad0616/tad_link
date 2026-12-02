@@ -95,6 +95,17 @@ class Tools
         return (int) $owner === $uid;
     }
 
+//連結是否可對外瀏覽／轉址：已啟用且未過期；管理員與發布者本人不受限（要能檢視後再編輯）
+    public static function link_available(array $link)
+    {
+        $unable = (string) ($link['unable_date'] ?? '0000-00-00');
+        if ('1' === (string) ($link['enable'] ?? '') && ('0000-00-00' === $unable || $unable >= date('Y-m-d'))) {
+            return true;
+        }
+
+        return self::can_edit_link($link['link_sn'] ?? 0);
+    }
+
 //下架日只收 YYYY-MM-DD 且為有效日期，其餘視為不下架
     public static function safe_date($date)
     {
