@@ -32,13 +32,14 @@ if (in_array($op, ['insert_tad_link', 'update_tad_link', 'get_pic', 'delete_tad_
 switch ($op) {
     //新增資料
     case 'insert_tad_link':
-        $link_sn = insert_tad_link();
+        //轉到連結實際所屬分類（管理員可能同時新增了分類）
+        $cate_sn = insert_tad_link();
         header("location: {$_SERVER['PHP_SELF']}?mode=$mode&cate_sn=$cate_sn");
         exit;
 
     //更新資料
     case 'update_tad_link':
-        update_tad_link($link_sn);
+        $cate_sn = update_tad_link($link_sn);
         header("location: {$_SERVER['PHP_SELF']}?mode=$mode&cate_sn=$cate_sn");
         exit;
 
@@ -330,7 +331,7 @@ function insert_tad_link()
 
     get_pic($link_sn, true);
 
-    return $link_sn;
+    return $cate_sn;
 }
 
 //自動取得tad_link的最新排序
@@ -392,7 +393,7 @@ function update_tad_link($link_sn = '')
         get_pic($link_sn, true);
     }
 
-    return $link_sn;
+    return $cate_sn;
 }
 
 //批次刪除tad_link某筆資料資料
