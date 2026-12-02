@@ -32,7 +32,7 @@ function tad_link_show($options)
             $$k = $v;
         }
 
-        $link_url = $myts->htmlSpecialChars($link_url);
+        $link_url = $myts->htmlSpecialChars(Tools::safe_url($link_url));
         $link_title = $myts->htmlSpecialChars($link_title);
 
         $val = ($options[5]) ? $link_url : $link_sn;

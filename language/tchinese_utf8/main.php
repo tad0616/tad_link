@@ -36,3 +36,5 @@ define('_MD_TADLINK_DRAG_SORT', '可直接拖曳排序');
 define('_MD_TADLINK_OVERDUE', '過期');
 define('_MD_TADLINK_UNCATEGORIZED', '未分類');
 define('_MD_TADLINK_CATE_ROOT', '所有分類');
+define('_MD_TADLINK_URL_INVALID', '網站連結僅接受 http://、https:// 或 / 開頭的站內路徑');
+define('_MD_TADLINK_TOKEN_EXPIRED', '未儲存：頁面已逾時，請重新整理頁面後再操作');

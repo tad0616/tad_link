@@ -6,6 +6,91 @@ use XoopsModules\Tadtools\Utility;
 class Tools
 {
 
+//只允許 http/https 網址，其餘（javascript:、file:、php:// 等）回傳空字串
+    public static function safe_url($url)
+    {
+        $url = trim((string) $url);
+
+        //接受 http(s):// 與站內絕對路徑（/uploads/x.pdf）；擋 // 與 /\ 開頭（瀏覽器會當成外站）
+        return preg_match('#^(https?://|/(?![/\\\\]))#i', $url) ? $url : '';
+    }
+
+//只抓公開網路上的 http/https 網址，擋內網與保留位址（防 SSRF）
+//每次轉址都重新檢查，並把連線鎖定在檢查過的 IP（防 DNS rebinding）
+    public static function fetch_public_url($url, $max_redirects = 3)
+    {
+        if (!function_exists('curl_init')) {
+            return '';
+        }
+        for ($i = 0; $i <= $max_redirects; $i++) {
+            $url   = self::safe_url($url);
+            $parts = parse_url($url);
+            if ('' === $url || empty($parts['host'])) {
+                return '';
+            }
+            $port = (int) ($parts['port'] ?? ('https' === strtolower($parts['scheme']) ? 443 : 80));
+            if (!in_array($port, [80, 443], true)) {
+                return '';
+            }
+            $host    = trim($parts['host'], '[]');
+            $is_ip   = false !== filter_var($host, FILTER_VALIDATE_IP);
+            $ip      = $is_ip ? $host : gethostbyname($host); // ponytail: 只解析 IPv4，純 IPv6 網域會抓不到
+            if (false === filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE)) {
+                return '';
+            }
+
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => false,
+                CURLOPT_PROTOCOLS      => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_TIMEOUT        => 10,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0',
+                //沿用原本不驗憑證的行為，只用來抓標題與描述
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_SSL_VERIFYHOST => 0,
+                //超過 1MB 就中斷，只需要 <head> 的標題與描述
+                CURLOPT_NOPROGRESS       => false,
+                CURLOPT_XFERINFOFUNCTION => static fn($ch, $dl_total, $dl_now) => $dl_now > 1048576 ? 1 : 0,
+            ]);
+            if (!$is_ip) {
+                curl_setopt($ch, CURLOPT_RESOLVE, ["{$host}:{$port}:{$ip}"]);
+            }
+            $body = curl_exec($ch);
+            $code = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+            $next = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+            unset($ch);
+
+            if ($code >= 300 && $code < 400 && '' !== $next) {
+                $url = $next;
+                continue;
+            }
+
+            return is_string($body) ? $body : '';
+        }
+
+        return '';
+    }
+
+//目前使用者可否修改某筆連結（管理員或發布者本人）
+    public static function can_edit_link($link_sn)
+    {
+        global $xoopsDB, $xoopsUser, $tad_link_adm;
+        if ($tad_link_adm) {
+            return true;
+        }
+        $uid = $xoopsUser ? (int) $xoopsUser->uid() : 0;
+        if (empty($uid) || empty($link_sn)) {
+            return false;
+        }
+        $sql    = 'SELECT `uid` FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `link_sn`=?';
+        $result = Utility::query($sql, 'i', [(int) $link_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+        list($owner) = $xoopsDB->fetchRow($result);
+
+        return (int) $owner === $uid;
+    }
+
 //分類底下的連結數
     public static function tad_link_cate_count()
     {

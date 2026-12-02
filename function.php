@@ -74,6 +74,10 @@ function tad_link_cate_max_sort($of_cate_sn = '0')
 function delete_tad_link($link_sn = '')
 {
     global $xoopsDB, $now_uid, $tad_link_adm;
+    //訪客（uid=0）不可刪除，避免刪到 uid=0 的資料
+    if (!$tad_link_adm && empty($now_uid)) {
+        return;
+    }
 
     $and_uid = $tad_link_adm ? '' : "AND uid = ?";
     $sql = 'DELETE FROM ' . $xoopsDB->prefix('tad_link') . " WHERE link_sn = ? {$and_uid}";

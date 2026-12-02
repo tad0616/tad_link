@@ -3,7 +3,7 @@ use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
 use XoopsModules\Tadtools\FormValidator;
 use XoopsModules\Tadtools\MColorPicker;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tadtools\Ztree;
 use XoopsModules\Tad_link\Tools;
@@ -16,6 +16,14 @@ $op      = Request::getString('op');
 $g2p     = Request::getInt('g2p');
 $cate_sn = Request::getInt('cate_sn');
 $link_sn = Request::getInt('link_sn');
+
+//寫入型動作一律限 POST 並驗證 token
+if (in_array($op, ['insert_tad_link_cate', 'update_tad_link_cate', 'delete_tad_link_cate', 'delete_tad_link'], true)) {
+    if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+        redirect_header('main.php', 3, _TAD_PERMISSION_DENIED);
+    }
+    Utility::xoops_security_check();
+}
 
 switch ($op) {
 
@@ -86,7 +94,12 @@ function list_tad_link_data($cate_sn = '')
     $i = 0;
 
     $data = [];
+    $myts = \MyTextSanitizer::getInstance();
     while (false !== ($all = $xoopsDB->fetchArray($result))) {
+        //前台使用者可寫入標題與網址，後台輸出前須跳脫
+        foreach (['link_title', 'link_url', 'cate_title'] as $k) {
+            $all[$k] = $myts->htmlSpecialChars((string) $all[$k]);
+        }
         $data[$i] = $all;
 
         $i++;
@@ -98,10 +111,13 @@ function list_tad_link_data($cate_sn = '')
     $xoopsTpl->assign('cate', $cate);
     $xoopsTpl->assign('bar', $bar);
 
-    $SweetAlert = new SweetAlert();
-    $SweetAlert->render('delete_tad_link_cate_func', 'main.php?op=delete_tad_link_cate&cate_sn=', 'cate_sn');
-    $SweetAlert2 = new SweetAlert();
-    $SweetAlert2->render('delete_tad_link_func', "main.php?op=delete_tad_link&cate_sn=$cate_sn&g2p=$g2p&link_sn=", 'link_sn');
+    $token      = $GLOBALS['xoopsSecurity']->createToken();
+    $SweetAlert = new SweetAlert2();
+    $SweetAlert->setVar('method', 'post');
+    $SweetAlert->render('delete_tad_link_cate_func', "main.php?op=delete_tad_link_cate&XOOPS_TOKEN_REQUEST={$token}&cate_sn=", 'cate_sn');
+    $SweetAlert2 = new SweetAlert2();
+    $SweetAlert2->setVar('method', 'post');
+    $SweetAlert2->render('delete_tad_link_func', "main.php?op=delete_tad_link&cate_sn=$cate_sn&g2p=$g2p&XOOPS_TOKEN_REQUEST={$token}&link_sn=", 'link_sn');
 }
 
 //列出所有tad_link_cate資料
@@ -124,13 +140,15 @@ function list_tad_link_cate_tree($def_cate_sn = '')
         $font_style      = $def_cate_sn == $cate_sn ? ", font:{'background-color':'yellow', 'color':'black', 'font-size': '0.8rem', 'height': '1.3rem'}" : ", font:{'background-color':'$cate_bg', 'color':'$cate_color', 'font-size': '0.8rem', 'height': '1.3rem'}";
         $open            = in_array($cate_sn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($cate_count[$cate_sn]) ? '' : " ({$cate_count[$cate_sn]})";
-        $data[]          = "{ id:{$cate_sn}, pId:{$of_cate_sn}, name:'{$cate_title}{$display_counter}', url:'main.php?cate_sn={$cate_sn}', open: {$open} ,target:'_self' {$font_style}}";
+        $data[]          = "{ id:{$cate_sn}, pId:{$of_cate_sn}, name:" . json_encode($cate_title . $display_counter, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ", url:'main.php?cate_sn={$cate_sn}', open: {$open} ,target:'_self' {$font_style}}";
     }
 
     $json       = implode(",\n", $data);
     $cate_count = [];
 
-    $Ztree      = new Ztree('cate_tree', $json, 'save_drag.php', 'save_sort.php', 'of_cate_sn', 'cate_sn');
+    //拖曳與排序的 AJAX 帶 token（XOOPS 會從 GET 取 XOOPS_TOKEN_REQUEST）
+    $token      = $GLOBALS['xoopsSecurity']->createToken();
+    $Ztree      = new Ztree('cate_tree', $json, "save_drag.php?XOOPS_TOKEN_REQUEST={$token}", "save_sort.php?XOOPS_TOKEN_REQUEST={$token}", 'of_cate_sn', 'cate_sn');
     $ztree_code = $Ztree->render();
     $xoopsTpl->assign('ztree_code', $ztree_code);
     $xoopsTpl->assign('cate_count', $cate_count);
@@ -188,6 +206,8 @@ function tad_link_cate_form($cate_sn = '')
 
     $MColorPicker = new MColorPicker('.color-picker');
     $MColorPicker->render('bootstrap');
+
+    Utility::token_form();
 
 }
 

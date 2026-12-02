@@ -1,13 +1,17 @@
 <?php
 use Xmf\Request;
 use XoopsModules\Tadtools\Utility;
+use XoopsModules\Tad_link\Tools;
 require_once __DIR__ . '/header.php';
 
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
-$myts = \MyTextSanitizer::getInstance();
-$url = $xoopsDB->escape(Request::getString('url'));
+//僅限有發布權限者（含被授權的訪客群組），只抓公開 http/https，避免被當成匿名代理或讀取本機檔案（file://）
+if (!$tad_link_adm && !Utility::get_gperm_cate_arr('tad_link_post', 'tad_link')) {
+    die(_TAD_PERMISSION_DENIED);
+}
+$url = Tools::safe_url(Request::getString('url'));
 
 $date['metaTags']['description']['value'] = $date['title'] = '';
 if (!empty($url)) {
@@ -52,15 +56,19 @@ function getUrlData($url)
     return $result;
 }
 
-function getUrlContents($url, $maximumRedirections = null, $currentRedirection = 0)
+function getUrlContents($url, $maximumRedirections = 3, $currentRedirection = 0)
 {
-    $contents = Utility::vita_get_url_content($url);
+    //只抓公開網路位址，擋內網（含轉址與 meta refresh 的下一站）
+    $contents = Tools::fetch_public_url($url);
     // Check if we need to go somewhere else
     if (isset($contents) && is_string($contents)) {
         preg_match_all('/<[\s]*meta[\s]*http-equiv="?REFRESH"?' . '[\s]*content="?[0-9]*;[\s]*URL[\s]*=[\s]*([^>"]*)"?' . '[\s]*[\/]?[\s]*>/si', $contents, $match);
         if (isset($match) && is_array($match) && 2 == count($match) && 1 == count($match[1])) {
             if (!isset($maximumRedirections) || $currentRedirection < $maximumRedirections) {
-                return getUrlContents($match[1][0], $maximumRedirections, ++$currentRedirection);
+                $next = Tools::safe_url($match[1][0]);
+                if ('' !== $next) {
+                    return getUrlContents($next, $maximumRedirections, ++$currentRedirection);
+                }
             }
         }
     }

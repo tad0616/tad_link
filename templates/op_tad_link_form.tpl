@@ -78,6 +78,7 @@
                 <input type="hidden" name="mode" value="<{$mode|default:''}>">
                 <input type="hidden" name="link_sn" value="<{$link_sn|default:''}>">
                 <input type="hidden" name="op" value="<{$next_op|default:''}>">
+                <{$token_form|default:''}>
                 <button type="submit" class="btn btn-info"><i class="fa fa-floppy-disk" aria-hidden="true"></i> <{if $link_sn|default:false}> <{$smarty.const._TAD_SAVE}><{else}><{$smarty.const._MD_TADLINK_QUICK_ADD}><{/if}></button>
             </div>
         </form>

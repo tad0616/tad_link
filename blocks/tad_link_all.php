@@ -46,7 +46,7 @@ function tad_link_all($options)
                 $$k = $v;
             }
 
-            $link_url = $myts->htmlSpecialChars($link_url);
+            $link_url = $myts->htmlSpecialChars(Tools::safe_url($link_url));
             $link_title = $myts->htmlSpecialChars($link_title);
 
             $val = (1 == $options[0]) ? $link_url : "index.php?link_sn=$link_sn";

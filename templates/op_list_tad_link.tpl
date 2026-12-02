@@ -4,7 +4,7 @@
     <script type="text/javascript">
         $().ready(function(){
             $("#sort").sortable({ opacity: 0.6, cursor: "move", update: function() {
-                var order = $(this).sortable("serialize") + "&action=updateRecordsListings";
+                var order = $(this).sortable("serialize") + "&action=updateRecordsListings&XOOPS_TOKEN_REQUEST=<{$sort_token|default:''}>";
                 $.post("save_sort.php", order, function(theResponse){
                     $("#save_msg").html(theResponse);
                 });
@@ -45,18 +45,18 @@
         };
 
         function delete_all_link_func(){
-            swal({
+            Swal.fire({
                 title: '<{$smarty.const._TAD_DEL_CONFIRM}>',
                 text: '<{$smarty.const._TAD_DEL_CONFIRM_TEXT}>',
-                type: 'warning',
-                showCancelButton: 1,
+                icon: 'warning',
+                showCancelButton: true,
                 confirmButtonColor: '#DD6B55',
                 confirmButtonText: '<{$smarty.const._TAD_DEL_CONFIRM_BTN}>',
-                closeOnConfirm: false ,
                 allowOutsideClick: true
-            },
-            function(){
-                location.href='index.php?op=delete_all_link&mode=batch&cate_sn=10&all_sn=' + $('#all_sn').val();
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    $('#batch_form').submit();
+                }
             });
         }
     </script>
@@ -80,7 +80,7 @@
 
     <div class="row">
         <div class="col-sm-12">
-            <form action="index.php" method="post" class="form" role="form">
+            <form action="index.php" method="post" class="form" role="form" id="batch_form">
                 <span class="badge badge-success bg-success" id="save_msg"></span>
                 <table class="table table-striped table-hover">
                     <thead>
@@ -120,7 +120,11 @@
                     </tbody>
                 </table>
                 <span class="form-text text-muted help-block"><{$smarty.const._MD_TADLINK_DRAG_SORT}></span>
-                <input type="hidden" id="all_sn" >
+                <input type="hidden" id="all_sn" name="all_sn">
+                <input type="hidden" name="op" value="delete_all_link">
+                <input type="hidden" name="mode" value="batch">
+                <input type="hidden" name="cate_sn" value="<{$show_cate_sn|default:''}>">
+                <{$token_form|default:''}>
                 <a href="javascript:delete_all_link_func()" class="btn btn-danger"><{$smarty.const._MD_TADLINK_BATCH_DEL}></a>
             </form>
         </div>

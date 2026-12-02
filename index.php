@@ -3,7 +3,7 @@ use Xmf\Request;
 use XoopsModules\Tadtools\CategoryHelper;
 use XoopsModules\Tadtools\FancyBox;
 use XoopsModules\Tadtools\FormValidator;
-use XoopsModules\Tadtools\SweetAlert;
+use XoopsModules\Tadtools\SweetAlert2;
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tadtools\Ztree;
 use XoopsModules\Tad_link\Tools;
@@ -21,6 +21,14 @@ $all_sn  = Request::getString('all_sn');
 $cate_sn = Request::getInt('cate_sn');
 $link_sn = Request::getInt('link_sn');
 
+//寫入型動作一律限 POST 並驗證 token
+if (in_array($op, ['insert_tad_link', 'update_tad_link', 'get_pic', 'delete_tad_link', 'delete_all_link'], true)) {
+    if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
+    Utility::xoops_security_check();
+}
+
 switch ($op) {
     //新增資料
     case 'insert_tad_link':
@@ -36,7 +44,9 @@ switch ($op) {
 
     //重新抓圖
     case 'get_pic':
-        get_pic($link_sn);
+        if (Tools::can_edit_link($link_sn)) {
+            get_pic($link_sn, true);
+        }
         header("location: {$_SERVER['PHP_SELF']}");
         exit;
 
@@ -91,6 +101,10 @@ function list_tad_link($show_cate_sn = '', $mode = '')
     $post_cate_arr = Utility::get_gperm_cate_arr('tad_link_post', 'tad_link');
     $xoopsTpl->assign('post_cate_arr', $post_cate_arr);
     // die(var_export($post_cate_arr));
+    //批次模式會列出已過期連結，僅限管理員
+    if (!$tad_link_adm) {
+        $mode = '';
+    }
     $show_num = empty($xoopsModuleConfig['show_num']) ? 10 : $xoopsModuleConfig['show_num'];
     $cate     = get_tad_link_cate_all();
 
@@ -123,22 +137,21 @@ function list_tad_link($show_cate_sn = '', $mode = '')
         //避免截掉半個中文字
         $link_desc = nl2br(xoops_substr(strip_tags($link_desc), 0, 180));
 
-        $thumb = get_show_pic($link_sn);
-        $pic   = get_show_pic($link_sn, 'big');
+        $thumb = get_show_pic($link_sn, 'thumb', $link_url);
+        $pic   = get_show_pic($link_sn, 'big', $link_url);
 
         $unable_time = strtotime($unable_date);
         $overdue     = ($now > $unable_time and '0000-00-00' != $unable_date) ? true : false;
 
-        $link_url   = $myts->htmlSpecialChars($link_url);
+        $link_url   = $myts->htmlSpecialChars(Tools::safe_url($link_url));
         $link_title = $myts->htmlSpecialChars($link_title);
-        $cate_title = $myts->htmlSpecialChars($cate_title);
         $link_desc  = $myts->displayTarea($link_desc, 0, 0, 0, 0, 1);
 
         $all_content[$i]['link_sn']      = $link_sn;
         $all_content[$i]['pic']          = $pic;
         $all_content[$i]['thumb']        = $thumb;
         $all_content[$i]['cate_sn']      = $cate_sn;
-        $all_content[$i]['cate_title']   = empty($cate_sn) ? '' : $cate[$cate_sn]['cate_title'];
+        $all_content[$i]['cate_title']   = empty($cate_sn) ? '' : $myts->htmlSpecialChars($cate[$cate_sn]['cate_title'] ?? '');
         $all_content[$i]['link_title']   = $link_title;
         $all_content[$i]['link_url']     = $link_url;
         $all_content[$i]['link_desc']    = $link_desc;
@@ -180,7 +193,7 @@ function list_tad_link($show_cate_sn = '', $mode = '')
         $font_style      = $show_cate_sn == $cate_sn ? ", font:{'background-color':'yellow', 'color':'black'}" : '';
         $open            = in_array($cate_sn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($count[$cate_sn]) ? '' : " ({$count[$cate_sn]})";
-        $data[]          = "{ id:{$cate_sn}, pId:{$of_cate_sn}, name:'{$cate_title}{$display_counter}', url:'index.php?cate_sn={$cate_sn}', target:'_self', open:{$open} {$font_style}}";
+        $data[]          = "{ id:{$cate_sn}, pId:{$of_cate_sn}, name:" . json_encode($cate_title . $display_counter, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ", url:'index.php?cate_sn={$cate_sn}', target:'_self', open:{$open} {$font_style}}";
     }
     $json = implode(',', $data);
 
@@ -189,9 +202,13 @@ function list_tad_link($show_cate_sn = '', $mode = '')
     $xoopsTpl->assign('ztree_code', $ztree_code);
 
     if ($tad_link_adm or $post_cate_arr) {
-
-        $SweetAlert2 = new SweetAlert();
-        $SweetAlert2->render('delete_tad_link_func', "index.php?op=delete_tad_link&mode=batch&cate_sn={$show_cate_sn}&link_sn=", 'link_sn');
+        $token       = $GLOBALS['xoopsSecurity']->createToken();
+        $SweetAlert2 = new SweetAlert2();
+        $SweetAlert2->setVar('method', 'post');
+        $SweetAlert2->render('delete_tad_link_func', "index.php?op=delete_tad_link&mode=batch&cate_sn={$show_cate_sn}&XOOPS_TOKEN_REQUEST={$token}&link_sn=", 'link_sn');
+        Utility::token_form();
+        //批次模式拖曳排序用
+        $xoopsTpl->assign('sort_token', $GLOBALS['xoopsSecurity']->createToken());
     }
 }
 
@@ -214,7 +231,7 @@ function show_one_tad_link($link_sn = '')
     }
 
     $myts       = MyTextSanitizer::getInstance();
-    $link_url   = $myts->htmlSpecialChars($link_url);
+    $link_url   = $myts->htmlSpecialChars(Tools::safe_url($link_url));
     $link_title = $myts->htmlSpecialChars($link_title);
     $cate_title = $myts->htmlSpecialChars($cate_title);
     $link_desc  = $myts->displayTarea($link_desc, 0, 0, 0, 0, 1);
@@ -234,8 +251,10 @@ function show_one_tad_link($link_sn = '')
     $xoopsTpl->assign('op', 'show_one_tad_link');
 
     if ($tad_link_adm or $now_uid == $uid) {
-        $SweetAlert2 = new SweetAlert();
-        $SweetAlert2->render('delete_tad_link_func', 'index.php?op=delete_tad_link&link_sn=', 'link_sn');
+        $token       = $GLOBALS['xoopsSecurity']->createToken();
+        $SweetAlert2 = new SweetAlert2();
+        $SweetAlert2->setVar('method', 'post');
+        $SweetAlert2->render('delete_tad_link_func', "index.php?op=delete_tad_link&XOOPS_TOKEN_REQUEST={$token}&link_sn=", 'link_sn');
     }
 }
 
@@ -263,20 +282,24 @@ function insert_tad_link()
 {
     global $xoopsDB, $xoopsUser, $tad_link_adm;
     $link_title  = (string) $_POST['link_title'];
-    $link_url    = (string) $_POST['link_url'];
+    $link_url    = Tools::safe_url($_POST['link_url']);
     $link_desc   = (string) $_POST['link_desc'];
     $new_cate    = (string) $_POST['new_cate'];
     $unable_date = empty($_POST['unable_date']) ? '0000-00-00' : $_POST['unable_date'];
     $enable      = (int) $_POST['enable'];
+    if ('' === $link_url) {
+        redirect_header('index.php?op=tad_link_form', 3, _MD_TADLINK_URL_INVALID);
+    }
     $cate_sn     = (int) $_POST['cate_sn'];
 
-    if (!empty($new_cate)) {
+    //新分類只限管理員（new_tad_link_cate 對非管理員回 null，會把原選分類蓋掉）
+    if ($tad_link_adm && !empty($new_cate)) {
         $cate_sn = new_tad_link_cate($cate_sn, $new_cate);
     }
 
     $post_cate_arr = Utility::get_gperm_cate_arr('tad_link_post', 'tad_link');
     if (!$tad_link_adm and !in_array($cate_sn, $post_cate_arr)) {
-        return;
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
 
     //取得使用者編號
@@ -292,7 +315,7 @@ function insert_tad_link()
     //取得最後新增資料的流水編號
     $link_sn = $xoopsDB->getInsertId();
 
-    get_pic($link_sn);
+    get_pic($link_sn, true);
 
     return $link_sn;
 }
@@ -313,38 +336,43 @@ function tad_link_max_sort()
 function update_tad_link($link_sn = '')
 {
     global $xoopsDB, $xoopsUser, $tad_link_adm;
+    //只有管理員或發布者本人可修改
+    if (!Tools::can_edit_link($link_sn)) {
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+    }
     $link_title  = (string) $_POST['link_title'];
-    $link_url    = (string) $_POST['link_url'];
+    $link_url    = Tools::safe_url($_POST['link_url']);
     $link_desc   = (string) $_POST['link_desc'];
     $new_cate    = (string) $_POST['new_cate'];
     $unable_date = empty($_POST['unable_date']) ? '0000-00-00' : $_POST['unable_date'];
     $cate_sn     = (int) $_POST['cate_sn'];
+    if ('' === $link_url) {
+        redirect_header("index.php?op=tad_link_form&link_sn={$link_sn}", 3, _MD_TADLINK_URL_INVALID);
+    }
 
-    if (!empty($new_cate)) {
+    //新分類只限管理員（new_tad_link_cate 對非管理員回 null，會把原選分類蓋掉）
+    if ($tad_link_adm && !empty($new_cate)) {
         $cate_sn = new_tad_link_cate($cate_sn, $new_cate);
     }
 
     $post_cate_arr = Utility::get_gperm_cate_arr('tad_link_post', 'tad_link');
     if (!$tad_link_adm and !in_array($cate_sn, $post_cate_arr)) {
-        return;
+        redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
 
-    //取得使用者編號
-    $uid = ($xoopsUser) ? $xoopsUser->uid() : '';
-
+    //不改 uid，保留原發布者（管理員代改後，發布者仍可改刪）
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_link') . '` SET
     `cate_sn` = ?,
     `link_title` = ?,
     `link_url` = ?,
     `link_desc` = ?,
     `unable_date` = ?,
-    `uid` = ?,
     `post_date` = now()
     WHERE `link_sn` = ?';
 
-    Utility::query($sql, 'issssii', [$cate_sn, $link_title, $link_url, $link_desc, $unable_date, $uid, $link_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
+    Utility::query($sql, 'issssi', [$cate_sn, $link_title, $link_url, $link_desc, $unable_date, $link_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    get_pic($link_sn);
+    get_pic($link_sn, true);
 
     return $link_sn;
 }
@@ -354,56 +382,30 @@ function delete_all_link($all_sn = '')
 {
     global $xoopsDB, $now_uid, $tad_link_adm;
 
+    //all_sn 來自請求，只取正整數，避免 SQL 注入
+    $ids = array_values(array_filter(array_map('intval', explode(',', (string) $all_sn))));
+    if (empty($ids) || (!$tad_link_adm && empty($now_uid))) {
+        return;
+    }
     $and_uid = $tad_link_adm ? '' : 'AND `uid` = ?';
-    $sql     = 'DELETE FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `link_sn` IN(' . $all_sn . ') ' . $and_uid;
-    $params  = $tad_link_adm ? [] : [$now_uid];
+    $sql     = 'DELETE FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `link_sn` IN(' . implode(',', array_fill(0, count($ids), '?')) . ') ' . $and_uid;
+    $params  = $tad_link_adm ? $ids : array_merge($ids, [(int) $now_uid]);
     Utility::query($sql, str_repeat('i', count($params)), $params) or Utility::web_error($sql, __FILE__, __LINE__);
 
 }
 
 function go_url($link_sn)
 {
-    add_tad_link_counter($link_sn);
     $data = get_tad_link($link_sn);
-
-    $myts               = MyTextSanitizer::getInstance();
-    $link_url           = $myts->htmlSpecialChars($link_url);
-    $force_mimetype_arr = ['.pdf' => 'application/pdf', '.mp3' => 'audio/mp3', '.mp4' => 'video/mp4'];
-    $force_arr          = array_keys($force_mimetype_arr);
-    $ext                = strtolower(substr($data['link_url'], -4));
-    if (in_array($ext, $force_arr)) {
-        $file_display = basename($data['link_url']);
-        $pos          = strpos($file_display, '#');
-        if ($pos !== false) {
-            $pos++;
-            $file_display = substr($file_display, $pos);
-        }
-        header('Expires: 0');
-        header('Content-Type: ' . $force_mimetype_arr[$ext]);
-        if (preg_match("/MSIE ([0-9]\.[0-9]{1,2})/", $_SERVER['HTTP_USER_AGENT'])) {
-            header('Content-Disposition: inline; filename="' . $file_display . '"');
-            header('Cache-Control: must-revalidate, post-check=0, pre-check=0');
-            header('Pragma: public');
-        } else {
-            header('Content-Disposition: attachment; filename="' . $file_display . '"');
-            header('Pragma: no-cache');
-        }
-        header('Content-Transfer-Encoding: binary');
-        header('Content-Length: ' . filesize($data['link_url']));
-
-        ob_clean();
-        $handle = fopen($data['link_url'], 'rb');
-
-        set_time_limit(0);
-        while (!feof($handle)) {
-            echo fread($handle, 4096);
-            flush();
-        }
-        fclose($handle);
-    } else {
-        header("location:{$data['link_url']}");
-
+    //只導向 http/https，避免 fopen 讀取本機檔案（file://、php:// 或相對路徑）
+    $data['link_url'] = Tools::safe_url($data['link_url'] ?? '');
+    if ('' === $data['link_url']) {
+        redirect_header('index.php', 3, _MD_TADLINK_URL_INVALID);
     }
+    add_tad_link_counter($link_sn);
+
+    //一律 302 轉址，不由伺服器代理下載（避免 SSRF）
+    header("Location: {$data['link_url']}", true, 302);
     exit;
 }
 
@@ -418,26 +420,35 @@ function tad_link_form($link_sn = '', $mode = '')
     $pic     = 'images/pic_thumb.png';
 
     if (!empty($link_sn)) {
+        if (!Tools::can_edit_link($link_sn)) {
+            redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
+        }
         $data    = get_tad_link($link_sn);
         $next_op = 'update_tad_link';
         $pic     = get_show_pic($link_sn);
     }
 
-    if ('0000-00-00' == $data['unable_date']) {
+    if ('0000-00-00' == ($data['unable_date'] ?? '')) {
         $data['unable_date'] = '';
     }
+    //表單值放進 HTML 屬性與 textarea，需跳脫
+    $myts = MyTextSanitizer::getInstance();
+    foreach (['link_title', 'link_url', 'link_desc', 'unable_date'] as $k) {
+        $data[$k] = $myts->htmlSpecialChars($data[$k] ?? '');
+    }
+    Utility::token_form();
 
     // die(var_dump($data));
-    $xoopsTpl->assign('get_tad_link_cate_options', get_tad_link_cate_options('', 'show', $data['cate_sn']));
+    $xoopsTpl->assign('get_tad_link_cate_options', get_tad_link_cate_options('', 'show', $data['cate_sn'] ?? ''));
     $xoopsTpl->assign('op', 'tad_link_form');
     $xoopsTpl->assign('next_op', $next_op);
     $xoopsTpl->assign('pic', $pic);
-    $xoopsTpl->assign('link_sn', $data['link_sn']);
+    $xoopsTpl->assign('link_sn', $data['link_sn'] ?? '');
     $xoopsTpl->assign('link_title', $data['link_title']);
     $xoopsTpl->assign('link_url', $data['link_url']);
     $xoopsTpl->assign('link_desc', $data['link_desc']);
     $xoopsTpl->assign('unable_date', $data['unable_date']);
-    $xoopsTpl->assign('uid', $data['uid']);
+    $xoopsTpl->assign('uid', $data['uid'] ?? '');
     $xoopsTpl->assign('mode', $mode);
 }
 
@@ -453,35 +464,47 @@ function add_tad_link_counter($link_sn = '')
 }
 
 //顯示圖片
-function get_show_pic($link_sn, $mode = 'thumb')
+//圖片不存在時不在瀏覽時抓圖（截圖只在新增／修改時抓）：
+//開啟 direct_link 就讓瀏覽器直接載入外部截圖網址，否則回預設圖
+function get_show_pic($link_sn, $mode = 'thumb', $link_url = null)
 {
     global $xoopsModuleConfig;
-    $link = get_tad_link($link_sn);
     if ('thumb' === $mode) {
         $pic      = _TADLINK_THUMB_PIC_URL . "/{$link_sn}.jpg";
         $pic_path = _TADLINK_THUMB_PIC_PATH . "/{$link_sn}.jpg";
+        $empty    = XOOPS_URL . '/modules/tad_link/images/pic_thumb.png';
+        $size     = '120x90';
     } else {
         $pic      = _TADLINK_PIC_URL . "/{$link_sn}.jpg";
         $pic_path = _TADLINK_PIC_PATH . "/{$link_sn}.jpg";
+        $empty    = XOOPS_URL . '/modules/tad_link/images/pic_big.png';
+        $size     = '400x300';
     }
 
     if (file_exists($pic_path)) {
         return $pic;
     }
-    get_pic($link_sn);
-    if ('thumb' === $mode) {
-        $empty = ($xoopsModuleConfig['direct_link']) ? "https://capture.heartrails.com/120x90/border?{$link['link_url']}" : XOOPS_URL . '/modules/tad_link/images/pic_thumb.png';
-    } else {
-        $empty = ($xoopsModuleConfig['direct_link']) ? "https://capture.heartrails.com/400x300/border?{$link['link_url']}" : XOOPS_URL . '/modules/tad_link/images/pic_big.png';
+    if (empty($xoopsModuleConfig['direct_link'])) {
+        return $empty;
+    }
+    if (null === $link_url) {
+        $link     = get_tad_link($link_sn);
+        $link_url = $link['link_url'] ?? '';
+    }
+    $link_url = Tools::safe_url($link_url);
+    if ('' === $link_url || '/' === $link_url[0]) {
+        return $empty;
     }
 
-    return $empty;
+    //輸出在 img src 屬性，需跳脫
+    return htmlspecialchars("https://capture.heartrails.com/{$size}/border?{$link_url}", ENT_QUOTES);
 }
 
 //遠端擷取圖片
-function get_pic($link_sn = '')
+function get_pic($link_sn = '', $allow_upload = false)
 {
-    if ($_FILES) {
+    //表單是 multipart，沒選檔時 $_FILES['pic'] 仍存在（error=4），需確認真的有上傳才走上傳，否則改抓截圖
+    if ($allow_upload && UPLOAD_ERR_OK === ($_FILES['pic']['error'] ?? null)) {
         require_once XOOPS_ROOT_PATH . '/modules/tadtools/upload/class.upload.php';
 
         $handle = new \Verot\Upload\Upload($_FILES['pic'], 'zh_TW'); // 將上傳物件實體化
@@ -498,6 +521,10 @@ function get_pic($link_sn = '')
         }
     } else {
         $link = get_tad_link($link_sn);
+        //站內相對路徑無法截圖
+        if (!preg_match('#^https?://#i', $link['link_url'] ?? '')) {
+            return;
+        }
         Utility::copyemz("https://capture.heartrails.com/400x300/border?{$link['link_url']}", _TADLINK_PIC_PATH . "/{$link_sn}.jpg");
     }
     Utility::generateThumbnail(_TADLINK_PIC_PATH . "/{$link_sn}.jpg", _TADLINK_THUMB_PIC_PATH . "/{$link_sn}.jpg", 120);

@@ -35,3 +35,5 @@ define('_MD_TADLINK_SELECT_ALL', 'Select');
 define('_MD_TADLINK_DRAG_SORT', 'Sort by Directly drag');
 define('_MD_TADLINK_UNCATEGORIZED', 'uncategorized');
 define('_MD_TADLINK_CATE_ROOT', 'All Categories');
+define('_MD_TADLINK_URL_INVALID', 'Only http://, https:// or site paths starting with / are allowed');
+define('_MD_TADLINK_TOKEN_EXPIRED', 'Not saved: the page has expired. Please reload the page and try again.');

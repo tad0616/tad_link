@@ -2,11 +2,18 @@
 use XoopsModules\Tadtools\Utility;
 /*-----------引入檔案區--------------*/
 require dirname(dirname(dirname(__DIR__))) . '/include/cp_header.php';
-$of_cate_sn = (int) (str_replace('node-_', '', $_POST['of_cate_sn']));
-$cate_sn = (int) (str_replace('node-_', '', $_POST['cate_sn']));
+xoops_loadLanguage('main', 'tadtools');
+xoops_loadLanguage('main', 'tad_link');
 // 關閉除錯訊息
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
+//限 POST + token；不清除 token（同一頁會連續送出多次）
+if ('POST' !== $_SERVER['REQUEST_METHOD'] || !$GLOBALS['xoopsSecurity']->check(false)) {
+    //token 會隨 session 逾時，提示重新整理，否則畫面上的樹已移動卻沒存
+    die(_MD_TADLINK_TOKEN_EXPIRED);
+}
+$of_cate_sn = (int) (str_replace('node-_', '', $_POST['of_cate_sn']));
+$cate_sn = (int) (str_replace('node-_', '', $_POST['cate_sn']));
 if ($of_cate_sn == $cate_sn) {
     die(_MA_TREETABLE_MOVE_ERROR1 . '(' . date('Y-m-d H:i:s') . ')');
 } elseif (chk_cate_path($cate_sn, $of_cate_sn)) {
