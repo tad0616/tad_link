@@ -34,7 +34,8 @@ class Update
         global $xoopsDB;
         $sql = 'DELETE FROM `' . $xoopsDB->prefix('group_permission') . "`
         WHERE `gperm_name` = 'tad_link_post' AND  `gperm_groupid` = 3";
-        $xoopsDB->query($sql);
+        //寫入型語句用 queryF，query() 會產生 mutating statement 警告
+        $xoopsDB->queryF($sql);
 
     }
 
