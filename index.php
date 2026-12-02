@@ -16,7 +16,7 @@ $now_uid = $xoopsUser ? $xoopsUser->uid() : 0;
 
 /*-----------執行動作判斷區----------*/
 $op      = Request::getString('op');
-$mode    = Request::getString('mode');
+$mode    = 'batch' === Request::getString('mode') ? 'batch' : ''; //只收 batch，避免反射到表單屬性
 $all_sn  = Request::getString('all_sn');
 $cate_sn = Request::getInt('cate_sn');
 $link_sn = Request::getInt('link_sn');
@@ -33,13 +33,13 @@ switch ($op) {
     //新增資料
     case 'insert_tad_link':
         $link_sn = insert_tad_link();
-        header("location: {$_SERVER['PHP_SELF']}?op=$mode&cate_sn=$cate_sn");
+        header("location: {$_SERVER['PHP_SELF']}?mode=$mode&cate_sn=$cate_sn");
         exit;
 
     //更新資料
     case 'update_tad_link':
         update_tad_link($link_sn);
-        header("location: {$_SERVER['PHP_SELF']}?op=$mode&cate_sn=$cate_sn");
+        header("location: {$_SERVER['PHP_SELF']}?mode=$mode&cate_sn=$cate_sn");
         exit;
 
     //重新抓圖
@@ -53,13 +53,13 @@ switch ($op) {
     //刪除資料
     case 'delete_tad_link':
         delete_tad_link($link_sn);
-        header("location: {$_SERVER['PHP_SELF']}?op=$mode&cate_sn=$cate_sn");
+        header("location: {$_SERVER['PHP_SELF']}?mode=$mode&cate_sn=$cate_sn");
         exit;
 
     //批次刪除資料
     case 'delete_all_link':
         delete_all_link($all_sn);
-        header("location: {$_SERVER['PHP_SELF']}?op=$mode&cate_sn=$cate_sn");
+        header("location: {$_SERVER['PHP_SELF']}?mode=$mode&cate_sn=$cate_sn");
         exit;
 
     case 'go':
@@ -135,7 +135,8 @@ function list_tad_link($show_cate_sn = '', $mode = '')
             $$k = $v;
         }
         //避免截掉半個中文字
-        $link_desc = nl2br(xoops_substr(strip_tags($link_desc), 0, 180));
+        //換行交給下面 displayTarea 的 br 參數處理，這裡不再 nl2br（否則 <br /> 會被跳脫成文字）
+        $link_desc = xoops_substr(strip_tags($link_desc), 0, 180);
 
         $thumb = get_show_pic($link_sn, 'thumb', $link_url);
         $pic   = get_show_pic($link_sn, 'big', $link_url);
@@ -360,6 +361,8 @@ function update_tad_link($link_sn = '')
         redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
 
+    $old_url = get_tad_link($link_sn)['link_url'] ?? '';
+
     //不改 uid，保留原發布者（管理員代改後，發布者仍可改刪）
     $sql = 'UPDATE `' . $xoopsDB->prefix('tad_link') . '` SET
     `cate_sn` = ?,
@@ -372,7 +375,10 @@ function update_tad_link($link_sn = '')
 
     Utility::query($sql, 'issssi', [$cate_sn, $link_title, $link_url, $link_desc, $unable_date, $link_sn]) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    get_pic($link_sn, true);
+    //有上傳新圖、網址改了、或原本沒圖才重抓，避免沒換圖時用截圖蓋掉使用者上傳的圖
+    if (UPLOAD_ERR_OK === ($_FILES['pic']['error'] ?? null) || $old_url !== $link_url || !file_exists(_TADLINK_PIC_PATH . "/{$link_sn}.jpg")) {
+        get_pic($link_sn, true);
+    }
 
     return $link_sn;
 }
@@ -508,6 +514,8 @@ function get_pic($link_sn = '', $allow_upload = false)
         require_once XOOPS_ROOT_PATH . '/modules/tadtools/upload/class.upload.php';
 
         $handle = new \Verot\Upload\Upload($_FILES['pic'], 'zh_TW'); // 將上傳物件實體化
+        //只收 GD 能轉檔的點陣圖；Verot 預設允許 image/*，SVG 會原樣存檔造成 Stored XSS
+        $handle->allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
         if ($handle->uploaded) {
             // 如果檔案已經上傳到 tmp
             $handle->file_new_name_body = $link_sn; // 重新設定新檔名

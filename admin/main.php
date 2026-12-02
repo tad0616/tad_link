@@ -144,7 +144,6 @@ function list_tad_link_cate_tree($def_cate_sn = '')
     }
 
     $json       = implode(",\n", $data);
-    $cate_count = [];
 
     //拖曳與排序的 AJAX 帶 token（XOOPS 會從 GET 取 XOOPS_TOKEN_REQUEST）
     $token      = $GLOBALS['xoopsSecurity']->createToken();
