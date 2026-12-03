@@ -134,16 +134,21 @@ function list_tad_link_cate_tree($def_cate_sn = '')
     $path           = $categoryHelper->getCategoryPath($def_cate_sn, 'tad_link');
 
     $path_arr = array_keys($path);
-    $data[]   = "{ id:0, pId:0, name:'" . _MA_TADLINK_CATE_ROOT . "', url:'main.php', target:'_self', open:true, font:{'font-size': '0.8rem', 'height': '1.3rem'}}";
+    $data[]   = "{ id:0, pId:0, name:'" . _MA_TADLINK_CATE_ROOT . "', url:'main.php', target:'_self', open:true}";
 
     $sql    = 'SELECT `cate_sn`, `of_cate_sn`, `cate_title`, `cate_bg`, `cate_color` FROM `' . $xoopsDB->prefix('tad_link_cate') . '` ORDER BY `cate_sort`';
     $result = Utility::query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
     while (list($cate_sn, $of_cate_sn, $cate_title, $cate_bg, $cate_color) = $xoopsDB->fetchRow($result)) {
-        //顏色會串進 JS 物件字面量，只收合法色碼
-        $cate_bg         = Tools::safe_color($cate_bg);
-        $cate_color      = Tools::safe_color($cate_color);
-        $font_style      = $def_cate_sn == $cate_sn ? ", font:{'background-color':'yellow', 'color':'black', 'font-size': '0.8rem', 'height': '1.3rem'}" : ", font:{'background-color':'$cate_bg', 'color':'$cate_color', 'font-size': '0.8rem', 'height': '1.3rem'}";
+        //顏色會串進 JS 物件字面量，只收合法色碼且對比度達 AAA 7:1 才套用
+        $cate_bg    = Tools::safe_color($cate_bg);
+        $cate_color = Tools::safe_color($cate_color);
+        $font_style = '';
+        if ($def_cate_sn == $cate_sn) {
+            $font_style = ", font:{'background-color':'yellow', 'color':'black'}";
+        } elseif (Tools::contrast_ratio($cate_bg, $cate_color) >= 7.0) {
+            $font_style = ", font:{'background-color':'$cate_bg', 'color':'$cate_color'}";
+        }
         $open            = in_array($cate_sn, $path_arr) ? 'true' : 'false';
         $display_counter = empty($cate_count[$cate_sn]) ? '' : " ({$cate_count[$cate_sn]})";
         $data[]          = "{ id:{$cate_sn}, pId:{$of_cate_sn}, name:" . json_encode($cate_title . $display_counter, JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) . ", url:'main.php?cate_sn={$cate_sn}', open: {$open} ,target:'_self' {$font_style}}";

@@ -1,21 +1,23 @@
 Tad Link 4.1 (released on 2026-12-03)
 ====================================
-1.Security hardening: output escaping, input validation, permission and form token checks
-2.Block internal network addresses when fetching site titles
-3.Fix a possible security issue with uploaded SVG images
-4.Disabled or expired links can no longer be opened from the single link page
-5.Deleting a category also deletes its links and thumbnails; sub-categories move up to the parent
-6.A category can no longer be moved under its own sub-category
-7.After adding a link with a new category, redirect to the category it belongs to
-8.Editing a link no longer overwrites an uploaded thumbnail
-9.Enlarge the limits of poster and hit count fields, and add indexes for common queries
-10.Reduce database queries of the text link block and category menu
-11.Validate block option values
-12.Fix warnings and errors that may occur when updating the module
-13.Support PHP 8.3 - 8.5
-14.Links open through the redirect page again, restoring hit counting
-15.Unify how form input is read and filtered
-16.Fix a possible class-not-found error on the first page load after updating the module
+* Requires PHP 8.2 or later. After uploading, go to "System Admin > Modules" and click "Update" to convert table columns, add indexes and refresh templates
+1.Table changes: poster uid, hit count and sort order use larger integers (the old smallint overflowed above 65535), URL length is now 1000 characters, and query indexes are added (old sites are converted on module update, data is kept)
+2.Security: all write actions use POST with token checks; fixed SQL injection in batch delete, several XSS issues and XSS via uploaded SVG
+3.Permissions: non-admins can only edit, delete or re-capture their own links; front-end sorting is admin only
+4.SSRF protection when fetching site titles and screenshots (no internal addresses or non-http(s) protocols); link URLs only accept http(s) and site paths
+5.Disabled or expired links can no longer be viewed or redirected by URL (admins and the poster are not restricted)
+6.The list no longer captures screenshots synchronously on the server; a default image or external screenshot URL is used when the image is missing
+7.A category can't be moved under its own sub-category; deleting a category moves sub-categories up and removes images and permissions; deleting a link also deletes its images
+8.Fixed wrong URLs and option checks in the "All links" block when not linking directly
+9.After adding a link with a new category, redirect to that category
+10.Fixed PHP 8 errors and warnings, and wrong English language constants
+11.Accessibility and school2022 theme: semantic markup, contrast, keyboard operation, Bootstrap 5 and Font Awesome 6 support
+12.Fewer database queries in the text link block and category menu
+13.Validate block option values
+14.Fix warnings and errors that may occur when updating the module
+15.Links open through the redirect page again, restoring hit counting
+16.Unify how form input is read and filtered
+17.Fix a possible class-not-found error on the first page load after updating the module
 
 Tad Link 4.0 (released on 2024-12-12)
 ====================================
