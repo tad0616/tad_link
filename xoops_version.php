@@ -5,7 +5,7 @@ global $xoopsConfig;
 //---模組基本資訊---//
 $modversion['name'] = _MI_TADLINK_NAME;
 // $modversion['version'] = 3.5;
-$modversion['version'] = $_SESSION['xoops_version'] >= 20511 ? '4.0.0-Stable' : '4.0';
+$modversion['version'] = $_SESSION['xoops_version'] >= 20511 ? '4.1.0-Stable' : '4.1';
 $modversion['description'] = _MI_TADLINK_DESC;
 $modversion['author'] = _MI_TADLINK_AUTHOR;
 $modversion['credits'] = _MI_TADLINK_CREDITS;
@@ -16,7 +16,7 @@ $modversion['image'] = "images/logo_{$xoopsConfig['language']}.png";
 $modversion['dirname'] = basename(__DIR__);
 
 //---模組狀態資訊---//
-$modversion['release_date'] = '2024-12-12';
+$modversion['release_date'] = '2026-12-03';
 $modversion['module_website_url'] = 'https://tad0616.net/';
 $modversion['module_website_name'] = _MI_TAD_WEB;
 $modversion['module_status'] = 'release';
