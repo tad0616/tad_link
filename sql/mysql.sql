@@ -22,5 +22,6 @@ CREATE TABLE `tad_link` (
   `post_date` datetime NOT NULL COMMENT '發布日期',
   `enable` enum('1','0') NOT NULL default '1' COMMENT '是否啟用',
 PRIMARY KEY (`link_sn`),
-KEY `cate_sort` (`cate_sn`, `link_sort`)
+KEY `cate_sort` (`cate_sn`, `link_sort`),
+KEY `post_date` (`post_date`)
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;

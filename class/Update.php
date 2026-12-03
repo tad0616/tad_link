@@ -58,8 +58,9 @@ class Update
         WHERE `dirname` = 'tad_link' ORDER BY `func_num`";
         $result = $xoopsDB->query($sql);
         while (list($bid, $name, $visible, $show_func, $template) = $xoopsDB->fetchRow($result)) {
-            //假如現有的區塊和樣板對不上就刪掉
-            if ($template != $tpl_file_arr[$show_func]) {
+            $bid = (int) $bid;
+            //假如現有的區塊和樣板對不上（含已不存在的區塊函式）就刪掉
+            if (!isset($tpl_file_arr[$show_func]) || $template != $tpl_file_arr[$show_func]) {
                 $sql = 'delete from ' . $xoopsDB->prefix('newblocks') . " where bid='{$bid}'";
                 $xoopsDB->queryF($sql);
 
@@ -71,7 +72,7 @@ class Update
                 $xoopsDB->queryF($sql);
             } else {
                 $sql = 'update ' . $xoopsDB->prefix('tplfile') . "
-                set tpl_file='{$template}' , tpl_desc='{$tpl_desc_arr[$show_func]}'
+                set tpl_file=" . $xoopsDB->quoteString($template) . ' , tpl_desc=' . $xoopsDB->quoteString($tpl_desc_arr[$show_func]) . "
                 where tpl_refid='{$bid}'";
                 $xoopsDB->queryF($sql);
             }
@@ -82,13 +83,10 @@ class Update
     public static function chk_chk1()
     {
         global $xoopsDB;
-        $sql = 'SELECT count(`cate_bg`) FROM ' . $xoopsDB->prefix('tad_link_cate');
-        $result = $xoopsDB->query($sql);
-        if (empty($result)) {
-            return true;
-        }
+        //用 SHOW COLUMNS 判斷欄位是否存在，不依賴查詢失敗（mysqli 例外模式下會直接中斷）
+        $result = $xoopsDB->queryF('SHOW COLUMNS FROM ' . $xoopsDB->prefix('tad_link_cate') . " LIKE 'cate_bg'");
 
-        return false;
+        return $result && !$xoopsDB->fetchArray($result);
     }
 
     public static function go_update1()
@@ -129,12 +127,47 @@ class Update
         MODIFY `link_url` varchar(1000) NOT NULL COMMENT '網站連結',
         MODIFY `link_sort` int(10) unsigned NOT NULL COMMENT '網站排序',
         MODIFY `link_counter` int(10) unsigned NOT NULL COMMENT '人氣',
-        MODIFY `uid` mediumint(8) unsigned NOT NULL COMMENT '發布者',
-        ADD INDEX `cate_sort` (`cate_sn`, `link_sort`)";
+        MODIFY `uid` mediumint(8) unsigned NOT NULL COMMENT '發布者'";
         $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+    }
 
-        $sql = 'ALTER TABLE ' . $xoopsDB->prefix('tad_link_cate') . ' ADD INDEX `of_cate_sort` (`of_cate_sn`, `cate_sort`)';
-        $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+    //常用查詢索引：各自檢查，已存在就不重建（可重跑）
+    private static $indexes = [
+        ['tad_link', 'cate_sort', '(`cate_sn`, `link_sort`)'],
+        //前台列表、搜尋與圖片連結區塊依發布日排序
+        ['tad_link', 'post_date', '(`post_date`)'],
+        ['tad_link_cate', 'of_cate_sort', '(`of_cate_sn`, `cate_sort`)'],
+    ];
+
+    private static function has_index($table, $key_name)
+    {
+        global $xoopsDB;
+        $result = $xoopsDB->queryF('SHOW INDEX FROM ' . $xoopsDB->prefix($table) . ' WHERE `Key_name` = ' . $xoopsDB->quoteString($key_name));
+
+        return $result && $xoopsDB->fetchArray($result);
+    }
+
+    public static function chk_chk3()
+    {
+        foreach (self::$indexes as [$table, $key_name]) {
+            if (!self::has_index($table, $key_name)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static function go_update3()
+    {
+        global $xoopsDB;
+        foreach (self::$indexes as [$table, $key_name, $cols]) {
+            if (self::has_index($table, $key_name)) {
+                continue;
+            }
+            $sql = 'ALTER TABLE ' . $xoopsDB->prefix($table) . " ADD INDEX `{$key_name}` {$cols}";
+            $xoopsDB->queryF($sql) or redirect_header(XOOPS_URL . '/modules/system/admin.php?fct=modulesadmin', 30, $xoopsDB->error());
+        }
     }
 
     //自動取得顏色

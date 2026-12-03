@@ -6,7 +6,7 @@ require_once __DIR__ . '/header.php';
 header('HTTP/1.1 200 OK');
 $xoopsLogger->activated = false;
 //排序僅限管理員（批次模式才有拖曳排序）；驗 token 但不清除（同一頁可多次拖曳）
-if (!$tad_link_adm || 'POST' !== $_SERVER['REQUEST_METHOD']) {
+if (!$tad_link_adm || 'POST' !== Request::getMethod()) {
     die(_TAD_PERMISSION_DENIED);
 }
 if (!$GLOBALS['xoopsSecurity']->check(false)) {

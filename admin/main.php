@@ -20,7 +20,7 @@ $link_sn = Request::getInt('link_sn');
 
 //寫入型動作一律限 POST 並驗證 token
 if (in_array($op, ['insert_tad_link_cate', 'update_tad_link_cate', 'delete_tad_link_cate', 'delete_tad_link'], true)) {
-    if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+    if ('POST' !== Request::getMethod()) {
         redirect_header('main.php', 3, _TAD_PERMISSION_DENIED);
     }
     Utility::xoops_security_check();
@@ -221,11 +221,11 @@ function insert_tad_link_cate()
 {
     global $xoopsDB;
 
-    $cate_title = (string) ($_POST['cate_title'] ?? '');
-    $cate_bg    = Tools::safe_color($_POST['cate_bg'] ?? '');
-    $cate_color = Tools::safe_color($_POST['cate_color'] ?? '');
-    $of_cate_sn = (int) ($_POST['of_cate_sn'] ?? 0);
-    $cate_sort  = (int) ($_POST['cate_sort'] ?? 0);
+    $cate_title = Request::getString('cate_title', '', 'POST');
+    $cate_bg    = Tools::safe_color(Request::getString('cate_bg', '', 'POST'));
+    $cate_color = Tools::safe_color(Request::getString('cate_color', '', 'POST'));
+    $of_cate_sn = Request::getInt('of_cate_sn', 0, 'POST');
+    $cate_sort  = Request::getInt('cate_sort', 0, 'POST');
 
     $sql = 'INSERT INTO `' . $xoopsDB->prefix('tad_link_cate') . '` (`of_cate_sn`, `cate_title`, `cate_sort`, `cate_bg`, `cate_color`) VALUES (?, ?, ?, ?, ?)';
     Utility::query($sql, 'isiss', [$of_cate_sn, $cate_title, $cate_sort, $cate_bg, $cate_color]) or Utility::web_error($sql, __FILE__, __LINE__);
@@ -238,7 +238,7 @@ function insert_tad_link_cate()
     //     $catalog_up = Utility::get_perm($of_cate_sn, 'tad_link_post');
     // }
     //寫入權限
-    Utility::save_perm($_POST['tad_link_post'] ?? [], $cate_sn, 'tad_link_post');
+    Utility::save_perm(Request::getArray('tad_link_post', [], 'POST'), $cate_sn, 'tad_link_post');
 
     return $cate_sn;
 }
@@ -248,11 +248,11 @@ function update_tad_link_cate($cate_sn = '')
 {
     global $xoopsDB;
 
-    $cate_title = (string) ($_POST['cate_title'] ?? '');
-    $cate_bg    = Tools::safe_color($_POST['cate_bg'] ?? '');
-    $cate_color = Tools::safe_color($_POST['cate_color'] ?? '');
-    $of_cate_sn = (int) ($_POST['of_cate_sn'] ?? 0);
-    $cate_sort  = (int) ($_POST['cate_sort'] ?? 0);
+    $cate_title = Request::getString('cate_title', '', 'POST');
+    $cate_bg    = Tools::safe_color(Request::getString('cate_bg', '', 'POST'));
+    $cate_color = Tools::safe_color(Request::getString('cate_color', '', 'POST'));
+    $of_cate_sn = Request::getInt('of_cate_sn', 0, 'POST');
+    $cate_sort  = Request::getInt('cate_sort', 0, 'POST');
 
     //父分類不可是自己或自己的子孫，否則分類樹形成迴圈
     if ($of_cate_sn == $cate_sn || Tools::is_sub_cate($cate_sn, $of_cate_sn)) {
@@ -273,7 +273,7 @@ function update_tad_link_cate($cate_sn = '')
     //     $catalog_up = Utility::get_perm($of_cate_sn, 'tad_link_post');
     // }
     //寫入權限
-    Utility::save_perm($_POST['tad_link_post'] ?? [], $cate_sn, 'tad_link_post');
+    Utility::save_perm(Request::getArray('tad_link_post', [], 'POST'), $cate_sn, 'tad_link_post');
 
     return $cate_sn;
 }

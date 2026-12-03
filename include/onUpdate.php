@@ -19,5 +19,9 @@ function xoops_module_update_tad_link(&$module, $old_version)
         Update::go_update2();
     }
 
+    if (Update::chk_chk3()) {
+        Update::go_update3();
+    }
+
     return true;
 }

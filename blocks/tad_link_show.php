@@ -1,6 +1,8 @@
 <?php
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_link\Tools;
+//區塊可能出現在任何頁面，preload 尚未註冊自動載入時補上（已載入則略過）
+require_once dirname(__DIR__) . '/preloads/autoloader.php';
 //區塊主函式 (圖片連結(tad_link_show))
 function tad_link_show($options)
 {
@@ -35,8 +37,8 @@ function tad_link_show($options)
         $link_url = $myts->htmlSpecialChars(Tools::safe_url($link_url));
         $link_title = $myts->htmlSpecialChars($link_title);
 
-        $val = ($options[5]) ? $link_url : $link_sn;
-        $link_go = ($options[5]) ? $link_url : '' . XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
+        //直接連結也經 op=go 轉址以累計點閱數
+        $link_go = ($options[5]) ? XOOPS_URL . "/modules/tad_link/index.php?op=go&amp;link_sn={$link_sn}" : XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
 
         $height = 10;
         $thumb = get_show_block_pic($link_sn);
@@ -57,9 +59,11 @@ function tad_link_show($options)
         $block['links'][$i]['title'] = $title;
         $i++;
     }
-    $block['height'] = $options[7];
-    $block['col'] = $options[8];
-    $block['cate_sn'] = $options[6];
+    //高度與欄寬會串進 style 與 class，只收整數；欄寬限 Bootstrap 可用值
+    $block['height'] = max(0, (int) ($options[7] ?? 0));
+    $col = (int) ($options[8] ?? 0);
+    $block['col'] = in_array($col, [0, 1, 2, 3, 4, 6, 12], true) ? $col : 0;
+    $block['cate_sn'] = implode(',', $cate_ids);
 
     return $block;
 }
@@ -86,6 +90,12 @@ function tad_link_show_edit($options)
     $s2 = ('2' == $options[8]) ? 'selected' : '';
     $s1 = ('1' == $options[8]) ? 'selected' : '';
     $sno = ('0' == $options[8]) ? 'selected' : '';
+
+    //選項值回填到 HTML 屬性，先整理成整數
+    $options[0] = (int) ($options[0] ?? 10);
+    $options[6] = implode(',', array_filter(array_map('intval', explode(',', (string) ($options[6] ?? '')))));
+    $options[7] = (int) ($options[7] ?? 0);
+    $options[8] = (string) ($options[8] ?? '0');
 
     $menu = Tools::block_link_cate($options[6]);
 
@@ -149,7 +159,7 @@ function tad_link_show_edit($options)
         <li class='my-row'>
             <lable class='my-label'>" . _MB_TADLINK_BOOTSTRAP_COL . "</lable>
             <div class='my-content'>
-                <select name='options[8]' class='my-input' value='{$options[8]}'>
+                <select name='options[8]' class='my-input'>
                     <option value='0' $sno>" . _MB_TADLINK_NO_BOOTSTRAP_COL . "</option>
                     <option value='12' $s12>1</option>
                     <option value='6' $s6>2</option>

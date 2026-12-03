@@ -23,7 +23,7 @@ $link_sn = Request::getInt('link_sn');
 
 //寫入型動作一律限 POST 並驗證 token
 if (in_array($op, ['insert_tad_link', 'update_tad_link', 'get_pic', 'delete_tad_link', 'delete_all_link'], true)) {
-    if ('POST' !== $_SERVER['REQUEST_METHOD']) {
+    if ('POST' !== Request::getMethod()) {
         redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
     Utility::xoops_security_check();
@@ -295,16 +295,17 @@ function new_tad_link_cate($of_cate_sn = 0, $cate_title = '')
 function insert_tad_link()
 {
     global $xoopsDB, $xoopsUser, $tad_link_adm;
-    $link_title  = (string) ($_POST['link_title'] ?? '');
-    $link_url    = Tools::safe_url($_POST['link_url'] ?? '');
-    $link_desc   = (string) ($_POST['link_desc'] ?? '');
-    $new_cate    = (string) ($_POST['new_cate'] ?? '');
-    $unable_date = Tools::safe_date($_POST['unable_date'] ?? '');
-    $enable      = '0' === ($_POST['enable'] ?? '1') ? '0' : '1';
+    $link_title  = Request::getString('link_title', '', 'POST');
+    $link_url    = Tools::safe_url(Request::getString('link_url', '', 'POST'));
+    //描述允許原始文字（輸出時再跳脫），getString 會剝除標籤，改用 getText
+    $link_desc   = Request::getText('link_desc', '', 'POST');
+    $new_cate    = Request::getString('new_cate', '', 'POST');
+    $unable_date = Tools::safe_date(Request::getString('unable_date', '', 'POST'));
+    $enable      = '0' === Request::getString('enable', '1', 'POST') ? '0' : '1';
     if ('' === $link_url) {
         redirect_header('index.php?op=tad_link_form', 3, _MD_TADLINK_URL_INVALID);
     }
-    $cate_sn     = (int) ($_POST['cate_sn'] ?? 0);
+    $cate_sn     = Request::getInt('cate_sn', 0, 'POST');
 
     //新分類只限管理員（new_tad_link_cate 對非管理員回 null，會把原選分類蓋掉）
     if ($tad_link_adm && !empty($new_cate)) {
@@ -354,12 +355,12 @@ function update_tad_link($link_sn = '')
     if (!Tools::can_edit_link($link_sn)) {
         redirect_header('index.php', 3, _TAD_PERMISSION_DENIED);
     }
-    $link_title  = (string) ($_POST['link_title'] ?? '');
-    $link_url    = Tools::safe_url($_POST['link_url'] ?? '');
-    $link_desc   = (string) ($_POST['link_desc'] ?? '');
-    $new_cate    = (string) ($_POST['new_cate'] ?? '');
-    $unable_date = Tools::safe_date($_POST['unable_date'] ?? '');
-    $cate_sn     = (int) ($_POST['cate_sn'] ?? 0);
+    $link_title  = Request::getString('link_title', '', 'POST');
+    $link_url    = Tools::safe_url(Request::getString('link_url', '', 'POST'));
+    $link_desc   = Request::getText('link_desc', '', 'POST');
+    $new_cate    = Request::getString('new_cate', '', 'POST');
+    $unable_date = Tools::safe_date(Request::getString('unable_date', '', 'POST'));
+    $cate_sn     = Request::getInt('cate_sn', 0, 'POST');
     if ('' === $link_url) {
         redirect_header("index.php?op=tad_link_form&link_sn={$link_sn}", 3, _MD_TADLINK_URL_INVALID);
     }

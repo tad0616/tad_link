@@ -30,3 +30,8 @@ spl_autoload_register(static function ($class) {
         require $file;
     }
 });
+
+//XOOPS 2.7 更新模組後的第一次請求不會執行 preload，tadtools 的自動載入也會缺少，這裡一併補上
+if (!class_exists('XoopsModules\Tadtools\Utility') && defined('XOOPS_ROOT_PATH') && is_file(XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php')) {
+    require_once XOOPS_ROOT_PATH . '/modules/tadtools/preloads/autoloader.php';
+}

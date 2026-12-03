@@ -14,9 +14,12 @@ function get_tad_link_cate_options($page = '', $mode = 'edit', $default_cate_sn 
 {
     global $xoopsDB, $tad_link_adm;
 
-    $post_cate_arr = Utility::get_gperm_cate_arr('tad_link_post', 'tad_link');
-
-    $count = Tools::tad_link_cate_count();
+    //遞迴每層都會呼叫，權限與計數同一次請求只查一次
+    static $post_cate_arr = null, $count = null;
+    if (null === $post_cate_arr) {
+        $post_cate_arr = Utility::get_gperm_cate_arr('tad_link_post', 'tad_link');
+        $count         = Tools::tad_link_cate_count();
+    }
 
     $sql = 'SELECT `cate_sn`, `cate_title` FROM `' . $xoopsDB->prefix('tad_link_cate') . '` WHERE `of_cate_sn`=? ORDER BY `cate_sort`';
     $result = Utility::query($sql, 'i', [$start_search_sn]) or Utility::web_error($sql, __FILE__, __LINE__);

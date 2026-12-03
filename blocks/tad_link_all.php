@@ -2,6 +2,8 @@
 
 use XoopsModules\Tadtools\Utility;
 use XoopsModules\Tad_link\Tools;
+//區塊可能出現在任何頁面，preload 尚未註冊自動載入時補上（已載入則略過）
+require_once dirname(__DIR__) . '/preloads/autoloader.php';
 //區塊主函式 (文字連結(tad_link_all))
 function tad_link_all($options)
 {
@@ -17,25 +19,34 @@ function tad_link_all($options)
     $sql = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link_cate') . "` $and_cate ORDER BY `of_cate_sn`, `cate_sort`";
     $result = $xoopsDB->query($sql) or Utility::web_error($sql, __FILE__, __LINE__);
 
-    $myts = MyTextSanitizer::getInstance();
+    $cates = [];
     while (false !== ($all = $xoopsDB->fetchArray($result))) {
-        //以下會產生這些變數： $cate_sn , $of_cate_sn , $cate_title , $cate_sort
-        foreach ($all as $k => $v) {
-            $$k = $v;
-        }
+        $cates[(int) $all['cate_sn']] = $all;
+    }
+    if (empty($cates)) {
+        return $block;
+    }
 
-        //option 的 value 已是完整網址，兩種模式都直接用
-        $link_js = (1 == $options[0]) ? "if(this.value){window.open(this.value,'_blank');}" : 'if(this.value){location.href=this.value;}';
+    //一次撈出這些分類的可見連結，再依分類分組（避免每個分類各查一次）
+    $sql2 = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link') . '` WHERE `cate_sn` IN (' . implode(',', array_keys($cates)) . ") AND `enable`='1' AND (`unable_date`='0000-00-00' OR `unable_date` >= '$today') ORDER BY `link_sort`";
+    $result2 = $xoopsDB->query($sql2) or Utility::web_error($sql2, __FILE__, __LINE__);
+    $links = [];
+    while (false !== ($all2 = $xoopsDB->fetchArray($result2))) {
+        $links[(int) $all2['cate_sn']][] = $all2;
+    }
 
-        $sql2 = 'SELECT * FROM `' . $xoopsDB->prefix('tad_link') . "` WHERE `cate_sn` ='$cate_sn' AND `enable`='1' AND (`unable_date`='0000-00-00' OR `unable_date` >= '$today') ORDER BY `link_sort`";
-        $result2 = $xoopsDB->query($sql2) or Utility::web_error($sql2);
+    //option 的 value 已是完整網址，兩種模式都直接用
+    $link_js = (1 == $options[0]) ? "if(this.value){window.open(this.value,'_blank');}" : 'if(this.value){location.href=this.value;}';
 
-        $total = $xoopsDB->getRowsNum($result2);
-        if (empty($total)) {
+    $myts = MyTextSanitizer::getInstance();
+    foreach ($cates as $cate_sn => $all) {
+        if (empty($links[$cate_sn])) {
             continue;
         }
 
-        $cate_title = $myts->htmlSpecialChars($cate_title);
+        $cate_title = $myts->htmlSpecialChars($all['cate_title']);
+        $cate_color = $all['cate_color'];
+        $cate_bg = $all['cate_bg'];
 
         $block['data'][$i]['link_js'] = $link_js;
         $block['data'][$i]['cate_title'] = $cate_title;
@@ -43,18 +54,14 @@ function tad_link_all($options)
         $block['data'][$i]['cate_color'] = Tools::safe_color($cate_color);
         $block['data'][$i]['cate_bg'] = Tools::safe_color($cate_bg);
         $j = 0;
-        while (false !== ($all2 = $xoopsDB->fetchArray($result2))) {
-            //以下會產生這些變數： $link_sn , $cate_sn , $link_title , $link_url , $link_desc , $link_sort , $link_counter , $unable_date , $uid , $post_date , $enable
-            foreach ($all2 as $k => $v) {
-                $$k = $v;
-            }
+        foreach ($links[$cate_sn] as $all2) {
+            $link_sn = (int) $all2['link_sn'];
+            $link_url = $myts->htmlSpecialChars(Tools::safe_url($all2['link_url']));
+            $link_title = $myts->htmlSpecialChars($all2['link_title']);
 
-            $link_url = $myts->htmlSpecialChars(Tools::safe_url($link_url));
-            $link_title = $myts->htmlSpecialChars($link_title);
-
-            //區塊會出現在其他模組頁，站內連結要用絕對網址
-            $val = (1 == $options[0]) ? $link_url : XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
-            if (empty($val)) {
+            //區塊會出現在其他模組頁，站內連結要用絕對網址；直接連結也經 op=go 轉址以累計點閱數
+            $val = (1 == $options[0]) ? XOOPS_URL . "/modules/tad_link/index.php?op=go&amp;link_sn={$link_sn}" : XOOPS_URL . "/modules/tad_link/index.php?link_sn={$link_sn}";
+            if (1 == $options[0] && '' === $link_url) {
                 $val = '#';
             }
             $block['data'][$i]['item'][$j]['link_title'] = $link_title;
@@ -79,6 +86,8 @@ function tad_link_all_edit($options)
     $opt2_dropdown = ('list' !== $options[2]) ? 'checked' : '';
     $opt2_list = ('list' === $options[2]) ? 'checked' : '';
 
+    //分類清單回填到 HTML 屬性，先整理成整數
+    $options[1] = implode(',', array_filter(array_map('intval', explode(',', (string) ($options[1] ?? '')))));
     $menu = Tools::block_link_cate($options[1]);
 
     $form = "{$menu['js']}
